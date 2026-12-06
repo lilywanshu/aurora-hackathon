@@ -6,7 +6,7 @@ import { createZhihuAuth } from './zhihu-auth.mjs';
 test('Aurora routes use the registered callback and keep tokens out of the browser', async (t) => {
   const callbackUrl = 'https://example.org/aurora-s3/';
   let exchanges = 0;
-  const handle = createZhihuAuth({
+  const { handle } = createZhihuAuth({
     appId: '1368', appKey: 'fixture-app-key', callbackUrl,
     fetcher: async (url, options) => {
       if (url.endsWith('/access_token')) {
@@ -56,8 +56,11 @@ test('Aurora routes use the registered callback and keep tokens out of the brows
   assert.doesNotMatch(session, /fixture-token|fixture-app-key/);
   const headers = { Cookie: session.split(';')[0] };
   const status = await request('/api/auth/zhihu', { headers });
-  assert.deepEqual(await status.json(), { configured: true, user: { name: '演示账号', avatar: 'https://picx.zhimg.com/fixture.jpg' } });
+  const { sessionTag, ...publicStatus } = await status.json();
+  assert.match(sessionTag, /^[a-zA-Z0-9_-]{43}$/);
+  assert.notEqual(sessionTag, session.split(';')[0].split('=')[1]);
+  assert.deepEqual(publicStatus, { configured: true, user: { name: '演示账号', avatar: 'https://picx.zhimg.com/fixture.jpg' } });
   assert.equal((await request('/auth/zhihu/logout', { method: 'POST', headers: { ...headers, Origin: 'https://unrelated.example.org' } })).status, 403);
   assert.equal((await request('/auth/zhihu/logout', { method: 'POST', headers: { ...headers, Origin: 'https://example.org' } })).status, 204);
-  assert.deepEqual(await (await request('/api/auth/zhihu', { headers })).json(), { configured: true, user: null });
+  assert.deepEqual(await (await request('/api/auth/zhihu', { headers })).json(), { configured: true, user: null, sessionTag: null });
 });

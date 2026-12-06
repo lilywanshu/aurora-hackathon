@@ -1,3 +1,4 @@
+import { companionFor } from './companions.mjs';
 import { dailyKind } from './daily.mjs';
 import { activeCompanion, showDaily, status } from './experience.mjs';
 import { mountWardrobe } from './wardrobe.mjs';
@@ -7,6 +8,7 @@ import { completedStory } from './stories.mjs';
 import { mountReflection } from './reflection.mjs';
 import { zhihuTopics, zhihuTopicFor } from './zhihu-topics.mjs';
 import { mountZhihuAccount } from './zhihu-account.mjs';
+import { historyRequest, mountChatHistory } from './chat-history.mjs';
 
 mountWardrobe(status);
 mountReflection();
@@ -16,7 +18,7 @@ const elements = Object.fromEntries([
   'mode', 'restart', 'chat-scroll', 'welcome', 'chat-opening', 'example-intro', 'messages', 'pending', 'plan',
   'plan-title', 'plan-text', 'zhihu', 'topic', 'zhihu-status', 'zhihu-results', 'start', 'actions', 'paused', 'pause',
   'composer', 'draft', 'send', 'chat-error', 'save-step', 'chat-quick', 'chat-story-context', 'chat-story-title', 'chat-story-prompt', 'clear-story-context',
-  'chat-zhihu', 'chat-zhihu-hint',
+  'chat-zhihu', 'chat-zhihu-hint', 'history-earlier',
   'kanshan', 'kanshan-home', 'kanshan-dock', 'kanshan-art', 'chat-still', 'kanshan-button', 'kanshan-greeting',
 ].map((id) => [id, document.getElementById(id)]));
 const quickQuestions = [...elements['chat-quick'].querySelectorAll('button')];
@@ -30,6 +32,17 @@ let kanshanOpen = false;
 let storyContext = null;
 let searchRequest = null;
 let searchThisMessage = false;
+let currentConversation = null;
+let earlier = null;
+let retryTurn = null;
+let historyBusy = false;
+const archive = mountChatHistory({
+  openChat: openSavedChat,
+  closeChat() { if (currentConversation) resetChat(); },
+  currentStory: () => currentConversation ? null : storyContext,
+  canNavigate: () => !activeRequest && !historyBusy,
+  setBusy(value) { historyBusy = value; showControls(); },
+});
 
 function useStoryContext(context) {
   const result = context && completedStory(context);
@@ -102,13 +115,19 @@ function showCompanion() {
 }
 
 function showControls({ focus = false } = {}) {
+  const busy = Boolean(activeRequest || historyBusy);
   elements.composer.hidden = !chatEnabled || paused;
+  archive.setSaveable(!busy);
+  elements.restart.disabled = historyBusy;
+  setCopy(elements.restart, currentConversation ? '退出这段聊天' : '重新开始');
+  elements['history-earlier'].hidden = !earlier;
+  elements['history-earlier'].disabled = busy;
   elements['chat-zhihu'].hidden = elements.composer.hidden;
-  elements['chat-zhihu'].disabled = Boolean(activeRequest);
+  elements['chat-zhihu'].disabled = busy;
   elements['chat-zhihu'].setAttribute('aria-pressed', String(searchThisMessage));
   elements['chat-zhihu-hint'].hidden = elements.composer.hidden || !searchThisMessage;
-  elements.draft.readOnly = Boolean(activeRequest);
-  elements.send.disabled = Boolean(activeRequest) || !elements.draft.value.trim();
+  elements.draft.readOnly = busy;
+  elements.send.disabled = Boolean(activeRequest || historyBusy) || !elements.draft.value.trim();
   elements.start.hidden = chatEnabled;
   const lastLine = elements.messages.lastElementChild?.classList.contains('aurora') ? dialogue.at(-2)?.content : null;
   elements['save-step'].hidden = Boolean(activeRequest || paused) || !lastLine || lastLine === savedLine ||
@@ -199,7 +218,7 @@ function appendZhihuReading(message, results) {
 async function chat(content, { fromDraft = false } = {}) {
   const search = fromDraft && searchThisMessage;
   const kind = search ? null : dailyKind(content);
-  if (activeRequest || paused || (!chatEnabled && !kind) || !content) return;
+  if (activeRequest || historyBusy || paused || (!chatEnabled && !kind) || !content) return;
   const speaker = activeCompanion();
   const request = new AbortController();
   activeRequest = request;
@@ -214,7 +233,7 @@ async function chat(content, { fromDraft = false } = {}) {
   if (!elements.composer.hidden) elements.draft.focus({ preventScroll: true });
   scrollToLatest();
 
-  if (kind) {
+  if (kind && !currentConversation) {
     elements.pending.hidden = true;
     const ready = showDaily(elements.messages, kind, { speaker });
     scrollToLatest();
@@ -235,33 +254,48 @@ async function chat(content, { fromDraft = false } = {}) {
   };
   if (storyContext) body.story = storyContext;
   if (search) body.searchZhihu = true;
-  const reply = await fetch('./api/chat', {
+  if (currentConversation) {
+    const key = JSON.stringify([currentConversation.id, currentConversation.revision, content, speaker.id, search, storyContext]);
+    if (retryTurn?.key !== key) retryTurn = { key, id: crypto.randomUUID() };
+    body.conversation = { id: currentConversation.id, revision: currentConversation.revision, turnId: retryTurn.id };
+  }
+  const result = await fetch('./api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal: AbortSignal.any([request.signal, AbortSignal.timeout(28_000)]),
     body: JSON.stringify(body),
-  }).then((response) => response.ok ? response.json() : null).catch(() => null);
+  }).then(async (response) => ({ status: response.status, reply: response.ok ? await response.json() : null })).catch(() => ({}));
   if (request.signal.aborted) return;
+  const { status: responseStatus, reply } = result;
   activeRequest = null;
   elements.pending.hidden = true;
 
-  if (['model', 'script'].includes(reply?.source) && typeof reply.text === 'string' && reply.text.trim()) {
-    dialogue.push(userMessage, { role: 'assistant', content: reply.text, companion: speaker.id });
+  if (['model', 'script', 'daily'].includes(reply?.source) && typeof reply.text === 'string' && reply.text.trim()) {
+    if (reply.source !== 'daily') dialogue.push(userMessage, { role: 'assistant', content: reply.text, companion: speaker.id });
     if (fromDraft) elements.draft.value = '';
-    const message = appendMessage(elements.messages, speaker, reply.text, { source: reply.source });
-    if (search) {
-      searchThisMessage = false;
-      appendZhihuReading(message.querySelector('.bubble'), reply.zhihuItems);
+    appendSavedReply(elements.messages, speaker, reply, search);
+    if (search) searchThisMessage = false;
+    if (reply.conversation) {
+      currentConversation = reply.conversation;
+      retryTurn = null;
+      archive.update(currentConversation);
     }
   } else {
     messageElement.remove();
     if (!elements.messages.childElementCount) {
       elements.welcome.hidden = false;
-      elements.restart.hidden = true;
+      elements.restart.hidden = !currentConversation;
       elements.actions.hidden = true;
       elements.messages.hidden = true;
     }
-    setCopy(elements['chat-error'], '模型暂时没有回应。文字已保留，可以再发送一次。');
+    const message = responseStatus === 401
+      ? '登录已过期。文字仍在输入框里，请先复制，再重新登录。'
+      : responseStatus === 409
+        ? '这段聊天有更新。请在聊天记录里重新打开它，再发送这句话。'
+        : currentConversation && responseStatus === 503
+          ? '暂时无法保存聊天。文字已保留，请稍后重试。'
+          : '模型暂时没有回应。文字已保留，可以再发送一次。';
+    setCopy(elements['chat-error'], message);
     elements['chat-error'].hidden = false;
   }
   showControls();
@@ -284,7 +318,7 @@ elements.kanshan.addEventListener('keydown', (event) => {
   elements['kanshan-button'].focus({ preventScroll: true });
 });
 
-elements.draft.addEventListener('input', () => { elements.send.disabled = Boolean(activeRequest) || !elements.draft.value.trim(); });
+elements.draft.addEventListener('input', () => { elements.send.disabled = Boolean(activeRequest || historyBusy) || !elements.draft.value.trim(); });
 elements.draft.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
   event.preventDefault();
@@ -317,7 +351,78 @@ elements.pause.addEventListener('click', (event) => {
   paused = !paused;
   showControls({ focus: !paused && event.detail === 0 });
 });
-elements.restart.addEventListener('click', () => {
+function appendSavedReply(host, speaker, reply, search = reply.searched) {
+  if (reply.source === 'daily') {
+    void showDaily(host, reply.kind, { speaker, snapshot: reply.daily });
+    return;
+  }
+  const message = appendMessage(host, speaker, reply.text, { source: reply.source });
+  if (search) appendZhihuReading(message.querySelector('.bubble'), reply.zhihuItems);
+}
+
+function displayTurns(host, turns) {
+  for (const { content, reply, companion } of turns) {
+    appendMessage(host, null, content, { verbatim: true });
+    appendSavedReply(host, companionFor(companion), reply);
+  }
+}
+
+function openSavedChat({ conversation, story, turns, next }) {
+  const draft = currentConversation?.id === conversation.id ? elements.draft.value : '';
+  resetChat();
+  currentConversation = conversation;
+  earlier = next;
+  useStoryContext(story);
+  elements.draft.value = draft;
+  elements.restart.hidden = false;
+  if (turns.length) {
+    elements.welcome.hidden = true;
+    elements.messages.hidden = false;
+    elements.actions.hidden = false;
+    dialogue = turns.filter(({ reply }) => reply.source !== 'daily').slice(-4).flatMap(({ content, reply, companion }) => [
+      { role: 'user', content },
+      { role: 'assistant', content: reply.text, companion },
+    ]);
+    displayTurns(elements.messages, turns);
+  }
+  showControls();
+  scrollToLatest();
+}
+
+elements['history-earlier'].addEventListener('click', async () => {
+  if (!currentConversation || !earlier || activeRequest || historyBusy) return;
+  const id = currentConversation.id;
+  historyBusy = true;
+  showControls();
+  try {
+    const { turns, next } = await historyRequest('/' + id + '?' + new URLSearchParams({ before: earlier }));
+    if (currentConversation?.id !== id) return;
+    const scroller = elements['chat-scroll'];
+    const height = scroller.scrollHeight;
+    const top = scroller.scrollTop;
+    const before = document.createDocumentFragment();
+    displayTurns(before, turns);
+    elements.messages.prepend(before);
+    earlier = next;
+    showControls();
+    scroller.scrollTop = top + scroller.scrollHeight - height;
+  } catch {
+    if (currentConversation?.id === id) {
+      setCopy(elements['chat-error'], '暂时无法加载更早的消息，请稍后重试。');
+      elements['chat-error'].hidden = false;
+    }
+  } finally {
+    if (currentConversation?.id === id) {
+      historyBusy = false;
+      showControls();
+    }
+  }
+});
+
+function resetChat() {
+  currentConversation = null;
+  earlier = null;
+  retryTurn = null;
   activeRequest?.abort();
   activeRequest = null;
   searchRequest?.abort();
@@ -332,7 +437,11 @@ elements.restart.addEventListener('click', () => {
   elements.messages.replaceChildren();
   for (const name of ['messages', 'plan', 'actions', 'restart', 'pending', 'chat-error']) elements[name].hidden = true;
   elements.welcome.hidden = false;
+  scrollToLatest();
+}
+elements.restart.addEventListener('click', () => {
+  resetChat();
+  archive.leave();
   showControls();
   (chatEnabled ? elements.draft : elements.start).focus({ preventScroll: true });
-  scrollToLatest();
 });

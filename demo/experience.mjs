@@ -87,7 +87,7 @@ function showView(focus = false) {
 }
 
 const template = document.getElementById('daily-template');
-export async function showDaily(host, kind, { replace = false, speaker = companion } = {}) {
+export async function showDaily(host, kind, { replace = false, speaker = companion, snapshot } = {}) {
   const card = template.content.firstElementChild.cloneNode(true);
   localizeCopy(card);
   const title = card.querySelector('[data-daily-title]');
@@ -101,15 +101,7 @@ export async function showDaily(host, kind, { replace = false, speaker = compani
   if (replace) host.replaceChildren(card);
   else host.append(card);
 
-  async function refresh() {
-    reroll.disabled = true;
-    setCopy(context, outfit ? '正在查看天气…' : `${speaker.shortName}在想今天吃什么…`);
-    const params = new URLSearchParams({ kind });
-    for (const name of previous) params.append('previous', name);
-    const data = await fetch(`./api/daily?${params}`, { signal: AbortSignal.timeout(8500) })
-      .then(response => response.ok ? response.json() : null)
-      .catch(() => null);
-    const result = data ?? suggestions(kind, null, previous);
+  function render(result) {
     const weather = result.weather;
     const rain = weather?.chance == null ? '' : ` · 今日最高降雨概率 ${weather.chance}%`;
     const city = result.location?.label ?? '香港';
@@ -129,6 +121,24 @@ export async function showDaily(host, kind, { replace = false, speaker = compani
     }
     previous = result.items.map(item => item.title);
     reroll.disabled = false;
+  }
+
+  async function refresh() {
+    reroll.disabled = true;
+    setCopy(context, outfit ? '正在查看天气…' : `${speaker.shortName}在想今天吃什么…`);
+    const params = new URLSearchParams({ kind });
+    for (const name of previous) params.append('previous', name);
+    const data = await fetch(`./api/daily?${params}`, { signal: AbortSignal.timeout(8500) })
+      .then(response => response.ok ? response.json() : null)
+      .catch(() => null);
+    const result = data ?? suggestions(kind, null, previous);
+    render(result);
+  }
+
+  if (snapshot) {
+    reroll.hidden = true;
+    render(snapshot);
+    return;
   }
 
   reroll.addEventListener('click', () => { void refresh(); });

@@ -11,18 +11,20 @@ import { completedStory } from './stories.mjs';
 import { companionFor, isCompanion } from './companions.mjs';
 import { chatInstructions } from './chat-prompt.mjs';
 import { advancePet, initialPet, petAction, restorePet, settlePet } from './pet.mjs';
-import { suggestions } from './daily.mjs';
+import { dailyKind, suggestions } from './daily.mjs';
 import { outfitWeather, weatherCities, windowWeather } from './weather.mjs';
 import { defaultDesktopLook, isDesktopLookPatch, wardrobeImages } from './wardrobe.mjs';
 import { zhihuTopics } from './zhihu-topics.mjs';
 import { searchZhihu, searchZhihuMessage } from './zhihu-search.mjs';
 import { createZhihuAuth } from './zhihu-auth.mjs';
+import { handleChatHistory, historyAccount, historyTicket, HistoryError, sendHistoryError } from './chat-history-api.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/app.mjs', ['app.mjs', 'text/javascript; charset=utf-8']],
+  ['/chat-history.mjs', ['chat-history.mjs', 'text/javascript; charset=utf-8']],
   ['/zhihu-account.mjs', ['zhihu-account.mjs', 'text/javascript; charset=utf-8']],
   ['/scenario.mjs', ['scenario.mjs', 'text/javascript; charset=utf-8']],
   ['/story.mjs', ['story.mjs', 'text/javascript; charset=utf-8']],
@@ -88,11 +90,13 @@ const chatModel = deepSeek ?? localChatModel;
 const modelEnabled = Boolean(scenarioModel);
 const chatEnabled = Boolean(chatModel);
 const chatProvider = deepSeek ? 'deepseek' : localChatModel ? 'local' : null;
-const handleZhihuAuth = createZhihuAuth({
+const zhihuAuth = createZhihuAuth({
   appId: process.env.ZHIHU_OAUTH_APP_ID,
   appKey: process.env.ZHIHU_OAUTH_APP_KEY,
   callbackUrl: process.env.ZHIHU_OAUTH_REDIRECT_URI,
 });
+const historyPath = process.env.AURORA_CHAT_HISTORY_DB;
+const chatHistory = historyPath ? (await import('./chat-history-store.mjs')).createChatHistory(historyPath) : null;
 const responses = new Map();
 const openApp = promisify(execFile);
 const desktopApp = fileURLToPath(new URL('../desktop/build/Aurora Buddy.app', import.meta.url));
@@ -224,9 +228,18 @@ const listenOnly = /只想.{0,6}(?:[倾傾][诉訴]|[说說説](?:一)?[说說�
 const stepRequested = /一起想一步|下一步.{0,5}怎[么麼麽样樣]|(?:陪我|[帮幫]我)想.{0,5}(?:一步|[办辦]法)/;
 const listeningOverreach = /[？?（(]|(?:建议你|要不要|愿不愿|愿意.{0,5}说说|可以.{0,6}想想|试试看|错得离谱)/;
 
+async function dailySuggestion(request, kind, previous = [], selectedPlace) {
+  if (kind === 'meal') return suggestions(kind, null, previous);
+  const local = Boolean(localOrigin(request));
+  const place = selectedPlace ?? (local ? appearance.weatherPlace ?? 'auto' : null);
+  const { weather, location } = await outfitWeather(place, local);
+  return { ...suggestions(kind, weather, previous), location, window: windowWeather(weather) };
+}
+
 export const server = createServer(async (request, response) => {
   const route = request.url?.split('?')[0];
-  if (await handleZhihuAuth(request, response, route)) return;
+  if (await zhihuAuth.handle(request, response, route)) return;
+  if (await handleChatHistory(request, response, route, chatHistory, zhihuAuth, send)) return;
 
   if (request.method === 'GET' && assets.has(route)) {
     const [file, type] = assets.get(route);
@@ -288,14 +301,8 @@ export const server = createServer(async (request, response) => {
       send(response, 400, { error: 'Invalid suggestion type' });
       return;
     }
-    if (kind === 'meal') {
-      send(response, 200, suggestions(kind, null, previous));
-      return;
-    }
-    const local = Boolean(localOrigin(request));
-    const place = params.get('place') ?? (local ? appearance.weatherPlace ?? 'auto' : null);
-    const { weather, location } = await outfitWeather(place, local);
-    send(response, 200, { ...suggestions(kind, weather, previous), location, window: windowWeather(weather), cities: weatherCities });
+    const result = await dailySuggestion(request, kind, previous, params.get('place'));
+    send(response, 200, kind === 'outfit' ? { ...result, cities: weatherCities } : result);
     return;
   }
 
@@ -323,11 +330,6 @@ export const server = createServer(async (request, response) => {
     }
 
     const chat = route === '/api/chat';
-    if (chat && !chatEnabled) {
-      request.resume();
-      send(response, 503, { error: 'Chat model unavailable' });
-      return;
-    }
     try {
       const chunks = [];
       let size = 0;
@@ -366,7 +368,7 @@ export const server = createServer(async (request, response) => {
       }
       if (chat) {
         const companion = companionFor(body?.companion);
-        const history = readChat(body, companion);
+        let history = readChat(body, companion);
         const intent = body?.intent ?? null;
         const language = body?.language ?? 'zh-Hans';
         const search = body?.searchZhihu ?? false;
@@ -381,10 +383,54 @@ export const server = createServer(async (request, response) => {
           send(response, 400, { error: 'Invalid fictional story context' });
           return;
         }
+        const latestMessage = history.at(-1).content;
+        let ticket;
+        let account;
+        let saved;
+        if (body.conversation != null) {
+          try {
+            account = historyAccount(request, zhihuAuth, chatHistory);
+            ticket = historyTicket(body.conversation);
+            saved = chatHistory.prepare(account, ticket, latestMessage, companion.id);
+            if (saved.savedReply) {
+              send(response, 200, saved.savedReply);
+              return;
+            }
+            history = readChat({ messages: [...saved.messages, body.messages.at(-1)] }, companion);
+          } catch (error) {
+            sendHistoryError(response, send, error);
+            return;
+          }
+        }
+        function finish(reply) {
+          if (!ticket) {
+            send(response, 200, reply);
+            return;
+          }
+          try {
+            if (zhihuAuth.accountFor(request) !== account) throw new HistoryError(401, 'sign-in-required');
+            const storedStory = story ? { id: body.story.id, choices: body.story.choices } : null;
+            send(response, 200, chatHistory.save(saved.owner, ticket, latestMessage, companion.id, reply, storedStory));
+          } catch (error) {
+            sendHistoryError(response, send, error);
+          }
+        }
+        const kind = ticket && !search ? dailyKind(latestMessage) : null;
+        if (kind) {
+          const daily = await dailySuggestion(request, kind);
+          if (!response.destroyed) {
+            const text = daily.items.map(({ title, detail }) => title + ' · ' + detail).join('；');
+            finish({ text, source: 'daily', daily, kind });
+          }
+          return;
+        }
+        if (!chatEnabled) {
+          send(response, 503, { error: 'Chat model unavailable' });
+          return;
+        }
         const storyPrompt = story ? `\n用户刚结束一段虚构互动故事《${story.story.title}》。故事背景：${story.story.opening.line} 用户在故事里选过的虚构台词：${story.choices.map(({ label }) => label).join('；')} 故事结尾留下：${story.ending} 用户聊到刚才的故事时，你可依据这些内容接着聊。用户换话题时直接跟随新话题。把这些内容当作角色经历，不当成用户的真实经历，也不假设虚构草稿已发送或行动已经完成。` : '';
         const controller = new AbortController();
         response.once('close', () => controller.abort());
-        const latestMessage = history.at(-1).content;
         const listening = intent === 'listen' || listenOnly.test(latestMessage);
         const takingStep = !listening && (intent === 'step' || stepRequested.test(latestMessage));
         const instructions = chatInstructions(companion, language)
@@ -402,12 +448,12 @@ export const server = createServer(async (request, response) => {
           return;
         }
         if (listening && listeningOverreach.test(reply) && !/紧急服务|緊急服務/.test(reply)) {
-          send(response, 200, { text: companion.listening, source: 'script', zhihuItems });
+          finish({ text: companion.listening, source: 'script', zhihuItems, searched: search });
           return;
         }
         const questions = [...reply.matchAll(/[?？]/g)];
         const text = takingStep && questions.length > 1 ? reply.slice(0, questions[0].index + 1) : reply;
-        send(response, 200, { text, source: 'model', zhihuItems });
+        finish({ text, source: 'model', zhihuItems, searched: search });
         return;
       }
       const history = body && !Array.isArray(body)

@@ -31,11 +31,19 @@ export function mountZhihuAccount() {
     history.replaceState(history.state, '', url);
   }
 
+  let revision = 0;
+  let sessionTag;
   async function refresh() {
+    const requested = ++revision;
     const data = await fetch('./api/auth/zhihu', { signal: AbortSignal.timeout(4000) })
       .then((response) => response.ok ? response.json() : null).catch(() => null);
-    if (!data) return;
+    if (!data || requested !== revision) return;
     const user = data.user;
+    const nextTag = data.sessionTag ?? null;
+    if (nextTag !== sessionTag) {
+      sessionTag = nextTag;
+      document.dispatchEvent(new CustomEvent('zhihuaccountchange', { detail: { signedIn: Boolean(user) } }));
+    }
     login.hidden = Boolean(user);
     account.hidden = !user;
     if (!user) { account.open = false; return; }

@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const provider = 'https://openapi.zhihu.com';
 const pendingCookie = 'aurora_zhihu_pending';
@@ -88,16 +88,33 @@ export function createZhihuAuth({ appId, appKey, callbackUrl, fetcher = fetch })
     redirect(response, basePath + '?zhihu_login=' + message, [cookie(pendingCookie, '', 0), ...cookies]);
   }
 
-  function sendStatus(response, request) {
+  function currentSession(request) {
     const id = cookieValue(request, sessionCookie);
     const session = sessions.get(id);
-    const user = session && session.expiresAt > Date.now() ? session.user : null;
-    if (!user) sessions.delete(id);
-    response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' });
-    response.end(JSON.stringify({ configured, user: user ? { name: user.name, avatar: user.avatar } : null }));
+    if (session && session.expiresAt > Date.now()) return session;
+    sessions.delete(id);
+    return null;
   }
 
-  return async function handleZhihuAuth(request, response, route) {
+  function sameOrigin(request) {
+    const site = request.headers['sec-fetch-site'];
+    const origin = request.headers.origin;
+    return Boolean(configured && site !== 'cross-site' &&
+      (origin ? origin === callback.origin : site === 'same-origin'));
+  }
+
+  function sendStatus(response, request) {
+    const session = currentSession(request);
+    const user = session?.user;
+    response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' });
+    response.end(JSON.stringify({
+      configured,
+      user: user ? { name: user.name, avatar: user.avatar } : null,
+      sessionTag: session?.tag ?? null,
+    }));
+  }
+
+  async function handle(request, response, route) {
     if (request.method === 'GET' && route === '/api/auth/zhihu') {
       sendStatus(response, request);
       return true;
@@ -126,8 +143,7 @@ export function createZhihuAuth({ appId, appKey, callbackUrl, fetcher = fetch })
     }
 
     if (request.method === 'POST' && route === '/auth/zhihu/logout') {
-      if (!configured || request.headers['sec-fetch-site'] === 'cross-site' ||
-          (request.headers.origin !== callback.origin && request.headers['sec-fetch-site'] !== 'same-origin')) {
+      if (!sameOrigin(request)) {
         response.writeHead(403, { 'Cache-Control': 'no-store' }).end();
       } else {
         sessions.delete(cookieValue(request, sessionCookie));
@@ -170,11 +186,13 @@ export function createZhihuAuth({ appId, appKey, callbackUrl, fetcher = fetch })
         return true;
       }
       const sessionId = nonce();
-      sessions.set(sessionId, { user, expiresAt: Date.now() + lifetime * 1000 });
+      const tag = createHash('sha256').update(sessionId).digest('base64url');
+      sessions.set(sessionId, { user, tag, expiresAt: Date.now() + lifetime * 1000 });
       finish(response, 'success', [cookie(sessionCookie, sessionId, lifetime)]);
     } catch {
       finish(response, 'upstream');
     }
     return true;
-  };
+  }
+  return { handle, sameOrigin, accountFor: (request) => currentSession(request)?.user.id ?? null };
 }

@@ -441,6 +441,27 @@
         <p class="lede">作业遇到卡点、考试后有点失落，或者今天发生了一件想分享的小事，都可以聊。</p>
       </div>
       <p class="context-note">基于积极青年发展（PYD 5C）设计。</p>
+      <details id="chat-history" class="chat-history" open>
+        <summary>聊天记录</summary>
+        <div class="history-body">
+          <p id="history-sign-in"><a href="./auth/zhihu/login">用知乎账号登录</a>，就可以保存和打开聊天。</p>
+          <div id="history-signed-in" hidden>
+            <p>在这里新开的聊天会保存到你的知乎账号。</p>
+            <button type="button" class="history-new" id="history-new">＋ 新聊天</button>
+            <ul id="history-list" aria-label="已保存的聊天"></ul>
+            <button type="button" class="quiet" id="history-more" hidden>更早的聊天</button>
+            <form id="history-rename" hidden>
+              <label for="history-title">聊天名称</label>
+              <input id="history-title" maxlength="120" required>
+              <div>
+                <button type="submit" class="quiet">保存名称</button>
+                <button type="button" class="quiet" id="history-cancel">取消</button>
+              </div>
+            </form>
+          </div>
+          <p id="history-notice" role="status" hidden></p>
+        </div>
+      </details>
     </section>
 
     <section class="conversation" aria-labelledby="chat-title">
@@ -463,6 +484,7 @@
         <button type="button" class="quiet" id="clear-story-context">清除背景</button>
       </div>
       <div id="chat-scroll" class="chat-scroll">
+        <button type="button" class="quiet" id="history-earlier" hidden>加载更早的消息</button>
         <div id="welcome" class="welcome">
           <div id="kanshan-home">
             <div class="kanshan" id="kanshan">
