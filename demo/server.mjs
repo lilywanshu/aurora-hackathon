@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import { pipeline } from 'node:stream/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -102,6 +103,8 @@ const historyStorage = historyPath ? await import('./chat-history-store.mjs') : 
 const chatHistory = historyStorage?.createChatHistory(historyPath);
 const responses = new Map();
 const openApp = promisify(execFile);
+const desktopDownload = process.env.AURORA_DESKTOP_DOWNLOAD;
+const desktopDownloadPath = '/downloads/aurora-buddy-macos.zip';
 const desktopApp = fileURLToPath(new URL('../desktop/build/Aurora Buddy.app', import.meta.url));
 const appearanceFile = process.env.AURORA_APPEARANCE_FILE ??
   join(homedir(), 'Library', 'Application Support', 'Aurora Buddy', 'appearance.json');
@@ -245,6 +248,24 @@ export const server = createServer(async (request, response) => {
   if (await handleDesktopLink(request, response, route, chatHistory, zhihuAuth, send)) return;
   if (await handleChatHistory(request, response, route, chatHistory, zhihuAuth, send)) return;
 
+  if (['GET', 'HEAD'].includes(request.method) && route === desktopDownloadPath) {
+    const file = desktopDownload && await stat(desktopDownload).catch(() => null);
+    if (!file?.isFile()) {
+      send(response, 404, { error: 'Mac preview unavailable' });
+      return;
+    }
+    response.writeHead(200, {
+      'Content-Type': 'application/zip',
+      'Content-Disposition': 'attachment; filename="aurora-buddy-macos.zip"',
+      'Content-Length': file.size,
+      'Cache-Control': 'public, max-age=3600',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    if (request.method === 'HEAD') response.end();
+    else await pipeline(createReadStream(desktopDownload), response).catch(() => {});
+    return;
+  }
+
   if (request.method === 'GET' && assets.has(route)) {
     const [file, type] = assets.get(route);
     try {
@@ -260,7 +281,7 @@ export const server = createServer(async (request, response) => {
 
   if (request.method === 'GET' && route === '/api/status') {
     const local = Boolean(localOrigin(request));
-    send(response, 200, { modelEnabled, chatEnabled, chatProvider, localPet: local, desktopEnabled: local && process.platform === 'darwin' && existsSync(desktopApp) });
+    send(response, 200, { modelEnabled, chatEnabled, chatProvider, localPet: local, desktopEnabled: local && process.platform === 'darwin' && existsSync(desktopApp), desktopDownload: Boolean(desktopDownload && existsSync(desktopDownload)) });
     return;
   }
 

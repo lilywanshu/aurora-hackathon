@@ -296,8 +296,11 @@ petTouch.addEventListener('click', () => {
 
 const launcher = document.getElementById('launch-desktop');
 const desktopFeedback = document.getElementById('desktop-feedback');
-void status.then(({ desktopEnabled }) => {
+void status.then(({ desktopEnabled, desktopDownload }) => {
   launcher.hidden = !desktopEnabled;
+  document.getElementById('download-desktop').hidden = !desktopDownload;
+  document.getElementById('desktop-download-help').hidden = !desktopDownload;
+  desktopFeedback.hidden = Boolean(desktopDownload && !desktopEnabled);
   if (desktopEnabled) setCopy(desktopFeedback, '打开后，可以在屏幕右下方找到你的伙伴。');
 });
 launcher.addEventListener('click', async () => {

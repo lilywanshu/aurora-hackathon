@@ -50,4 +50,8 @@ AURORA_MODEL=qwen3-4b-instruct-2507 node demo/server.mjs
 /bin/sh desktop/build.sh
 ```
 
+参赛站的「桌宠」页提供 Mac 试用包，适用于 macOS 13 或更新版本。试用包连接参赛站使用天气与聊天服务，桌宠动作和搭配在本机运行。试用包暂未经过 Apple 公证。
+
+在构建时设置 `AURORA_DESKTOP_HOSTED_PREVIEW=1` 可启用参赛站模式。`AURORA_DESKTOP_ARCH` 默认使用本机架构，可分别设为 `arm64` 和 `x86_64` 构建，再合并为通用二进制。服务端通过 `AURORA_DESKTOP_DOWNLOAD` 指定已打包的 ZIP 文件。
+
 生成的 `desktop/build/Aurora Buddy.app` 可直接打开。本地 Demo 运行后，桌宠页也会显示「打开 Mac 桌宠」。拖动伙伴可以改位置，右键可以在学习模式、陪伴模式和聊天模式之间切换，或选择「打开网页版」。桌面聊天在伙伴嘴边显示输入条，收到回复才弹出气泡。发送时伙伴会拿出电脑。气泡菜单中的「连接知乎账号」会打开参赛站，输入桌宠显示的连接码后，新聊天会自动保存。网页和桌宠各自开启会话，并在网页的同一份列表里展示，桌宠会话带有「桌宠」标记。系统用首条消息生成标题，用户可在网页改名。桌宠的连接凭据保存在 macOS 钥匙串，有效期为 30 天，可在气泡菜单中断开。未连接时，气泡仍可通过本地 Demo 聊天。实现参考了 [DesktopPetMac](https://github.com/iappyx/DesktopPetMac) 和 [DeskPet](https://github.com/ikentrock/deskpet) 的透明悬浮窗思路。刘看山图像来自 [知乎 S3 官方素材包](https://zhstatic.zhihu.com/skill/application/beb7-261112/kanshan_material.zip)。

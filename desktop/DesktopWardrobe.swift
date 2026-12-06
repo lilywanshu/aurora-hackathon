@@ -87,7 +87,7 @@ struct DesktopLookPatch: Codable, Equatable {
 
 @MainActor
 final class DesktopWardrobe {
-    private let endpoint: URL
+    private let endpoint: URL?
     private let cacheKey = "desktopAppearance"
     private let pendingKey = "desktopAppearancePending"
     private var confirmed = DesktopLook()
@@ -98,7 +98,7 @@ final class DesktopWardrobe {
     var look: DesktopLook { confirmed.applying(pending) }
 
     init(base: URL) {
-        endpoint = base.appending(path: "api/appearance")
+        endpoint = base.scheme == "http" ? base.appending(path: "api/appearance") : nil
         let defaults = UserDefaults.standard
         if let data = defaults.data(forKey: cacheKey),
            let saved = try? JSONDecoder().decode(DesktopLook.self, from: data) { confirmed = saved }
@@ -114,7 +114,7 @@ final class DesktopWardrobe {
     }
 
     func refresh() async {
-        guard !loading else { return }
+        guard !loading, let endpoint else { return }
         loading = true
         defer { loading = false }
         let sent = pending

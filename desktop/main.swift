@@ -383,6 +383,9 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
         if let candidate, candidate.scheme == "http", ["127.0.0.1", "localhost"].contains(candidate.host ?? "") {
             return candidate
         }
+        if Bundle.main.object(forInfoDictionaryKey: "AuroraHostedPreview") as? Bool == true {
+            return DesktopAccount.site
+        }
         return URL(string: "http://127.0.0.1:4173")!
     }()
     private let view = BuddyView(frame: NSRect(x: 0, y: 0, width: 170, height: 172))
@@ -874,6 +877,7 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
     }
 
     private func request(action: String? = nil) async -> PetSnapshot? {
+        guard base.scheme == "http" else { return nil }
         var request = URLRequest(url: base.appending(path: "api/pet"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 2)
         if let action {
             request.httpMethod = "POST"

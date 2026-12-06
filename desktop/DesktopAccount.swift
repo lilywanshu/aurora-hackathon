@@ -21,7 +21,7 @@ enum DesktopAccount {
         }
     }
 
-    private static let site = URL(string: "https://zengwanshu.com/aurora-s3/")!
+    static let site = URL(string: "https://zengwanshu.com/aurora-s3/")!
     private static let session = URLSession(configuration: .ephemeral, delegate: RejectRedirect(), delegateQueue: nil)
     private static let keychainItem: [String: String] = [
         kSecClass as String: kSecClassGenericPassword as String,
