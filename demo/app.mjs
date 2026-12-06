@@ -12,7 +12,7 @@ import { historyRequest, mountChatHistory } from './chat-history.mjs';
 
 mountWardrobe(status);
 mountReflection();
-mountZhihuAccount();
+const accountStatus = mountZhihuAccount();
 
 const elements = Object.fromEntries([
   'mode', 'restart', 'chat-scroll', 'welcome', 'chat-opening', 'example-intro', 'messages', 'pending', 'plan',
@@ -36,12 +36,18 @@ let currentConversation = null;
 let earlier = null;
 let retryTurn = null;
 let historyBusy = false;
+let accountReady = false;
 const archive = mountChatHistory({
   openChat: openSavedChat,
-  closeChat() { if (currentConversation) resetChat(); },
+  closeChat() { if (currentConversation || retryTurn) resetChat(); },
   currentStory: () => currentConversation ? null : storyContext,
   canNavigate: () => !activeRequest && !historyBusy,
   setBusy(value) { historyBusy = value; showControls(); },
+});
+
+void accountStatus.finally(() => {
+  accountReady = true;
+  showControls();
 });
 
 function useStoryContext(context) {
@@ -127,7 +133,7 @@ function showControls({ focus = false } = {}) {
   elements['chat-zhihu'].setAttribute('aria-pressed', String(searchThisMessage));
   elements['chat-zhihu-hint'].hidden = elements.composer.hidden || !searchThisMessage;
   elements.draft.readOnly = busy;
-  elements.send.disabled = Boolean(activeRequest || historyBusy) || !elements.draft.value.trim();
+  elements.send.disabled = !accountReady || Boolean(activeRequest || historyBusy) || !elements.draft.value.trim();
   elements.start.hidden = chatEnabled;
   const lastLine = elements.messages.lastElementChild?.classList.contains('aurora') ? dialogue.at(-2)?.content : null;
   elements['save-step'].hidden = Boolean(activeRequest || paused) || !lastLine || lastLine === savedLine ||
@@ -218,7 +224,8 @@ function appendZhihuReading(message, results) {
 async function chat(content, { fromDraft = false } = {}) {
   const search = fromDraft && searchThisMessage;
   const kind = search ? null : dailyKind(content);
-  if (activeRequest || historyBusy || paused || (!chatEnabled && !kind) || !content) return;
+  if (!accountReady || activeRequest || historyBusy || paused || (!chatEnabled && !kind) || !content) return;
+  const startSaved = !currentConversation && archive.isSignedIn();
   const speaker = activeCompanion();
   const request = new AbortController();
   activeRequest = request;
@@ -233,7 +240,7 @@ async function chat(content, { fromDraft = false } = {}) {
   if (!elements.composer.hidden) elements.draft.focus({ preventScroll: true });
   scrollToLatest();
 
-  if (kind && !currentConversation) {
+  if (kind && !currentConversation && !startSaved) {
     elements.pending.hidden = true;
     const ready = showDaily(elements.messages, kind, { speaker });
     scrollToLatest();
@@ -248,16 +255,20 @@ async function chat(content, { fromDraft = false } = {}) {
 
   const userMessage = { role: 'user', content };
   const body = {
-    messages: [...dialogue.slice(-8), userMessage],
+    messages: startSaved ? [userMessage] : [...dialogue.slice(-8), userMessage],
     companion: speaker.id,
     language: document.documentElement.lang,
   };
   if (storyContext) body.story = storyContext;
   if (search) body.searchZhihu = true;
-  if (currentConversation) {
-    const key = JSON.stringify([currentConversation.id, currentConversation.revision, content, speaker.id, search, storyContext]);
+  if (currentConversation || startSaved) {
+    const key = JSON.stringify([currentConversation?.id, currentConversation?.revision, content, speaker.id, search, storyContext]);
     if (retryTurn?.key !== key) retryTurn = { key, id: crypto.randomUUID() };
-    body.conversation = { id: currentConversation.id, revision: currentConversation.revision, turnId: retryTurn.id };
+    if (currentConversation) {
+      body.conversation = { id: currentConversation.id, revision: currentConversation.revision, turnId: retryTurn.id };
+    } else {
+      body.startTurnId = retryTurn.id;
+    }
   }
   const result = await fetch('./api/chat', {
     method: 'POST',
@@ -278,7 +289,7 @@ async function chat(content, { fromDraft = false } = {}) {
     if (reply.conversation) {
       currentConversation = reply.conversation;
       retryTurn = null;
-      archive.update(currentConversation);
+      archive.select(currentConversation);
     }
   } else {
     messageElement.remove();
@@ -292,7 +303,7 @@ async function chat(content, { fromDraft = false } = {}) {
       ? '登录已过期。文字仍在输入框里，请先复制，再重新登录。'
       : responseStatus === 409
         ? '这段聊天有更新。请在聊天记录里重新打开它，再发送这句话。'
-        : currentConversation && responseStatus === 503
+        : (currentConversation || startSaved) && responseStatus === 503
           ? '暂时无法保存聊天。文字已保留，请稍后重试。'
           : '模型暂时没有回应。文字已保留，可以再发送一次。';
     setCopy(elements['chat-error'], message);
@@ -318,7 +329,7 @@ elements.kanshan.addEventListener('keydown', (event) => {
   elements['kanshan-button'].focus({ preventScroll: true });
 });
 
-elements.draft.addEventListener('input', () => { elements.send.disabled = Boolean(activeRequest || historyBusy) || !elements.draft.value.trim(); });
+elements.draft.addEventListener('input', () => { elements.send.disabled = !accountReady || Boolean(activeRequest || historyBusy) || !elements.draft.value.trim(); });
 elements.draft.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
   event.preventDefault();

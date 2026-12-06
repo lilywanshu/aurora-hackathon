@@ -387,10 +387,10 @@ export const server = createServer(async (request, response) => {
         let ticket;
         let account;
         let saved;
-        if (body.conversation != null) {
+        if (body.conversation != null || body.startTurnId != null) {
           try {
             account = historyAccount(request, zhihuAuth, chatHistory);
-            ticket = historyTicket(body.conversation);
+            ticket = historyTicket(body.conversation, body.startTurnId);
             saved = chatHistory.prepare(account, ticket, latestMessage, companion.id);
             if (saved.savedReply) {
               send(response, 200, saved.savedReply);

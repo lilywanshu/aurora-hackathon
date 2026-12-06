@@ -66,5 +66,5 @@ export function mountZhihuAccount() {
   document.addEventListener('click', (event) => {
     if (account.open && !account.contains(event.target)) account.open = false;
   });
-  void refresh();
+  return refresh();
 }

@@ -57,6 +57,7 @@ export function createChatHistory(path) {
       PRIMARY KEY (conversation, sequence),
       UNIQUE (conversation, id)
     ) STRICT;
+    CREATE INDEX IF NOT EXISTS chat_turns_first_id ON chat_turns(id) WHERE sequence = 1;
   `);
 
   const get = db.prepare('SELECT * FROM conversations WHERE owner = ? AND id = ?');
@@ -75,6 +76,10 @@ export function createChatHistory(path) {
     SELECT content, reply, companion FROM chat_turns
     WHERE conversation = ? AND source IN ('model', 'script') ORDER BY sequence DESC LIMIT 4
   `);
+  const findStarted = db.prepare(`
+    SELECT c.* FROM chat_turns t JOIN conversations c ON c.id = t.conversation
+    WHERE t.id = ? AND t.sequence = 1 AND c.owner = ?
+  `);
   const findTurn = db.prepare('SELECT * FROM chat_turns WHERE conversation = ? AND id = ?');
   const addTurn = db.prepare(`
     INSERT INTO chat_turns (conversation, sequence, id, content, reply, companion, source, details)
@@ -91,11 +96,14 @@ export function createChatHistory(path) {
     return row;
   }
 
-  function start(account, story) {
-    const owner = accountKey(account);
+  function createConversation(owner, story) {
     const id = randomUUID();
     insert.run(id, owner, story ? JSON.stringify(story) : null, Date.now());
-    return publicConversation(requireConversation(owner, id));
+    return requireConversation(owner, id);
+  }
+
+  function start(account, story) {
+    return publicConversation(createConversation(accountKey(account), story));
   }
 
   function summaries(account, before) {
@@ -127,8 +135,9 @@ export function createChatHistory(path) {
   }
 
   function resolveTurn(owner, ticket, content, companion) {
-    const conversation = requireConversation(owner, ticket.id);
-    const previous = findTurn.get(ticket.id, ticket.turnId);
+    const conversation = ticket.id ? requireConversation(owner, ticket.id) : findStarted.get(ticket.turnId, owner);
+    if (!conversation) return { previous: null, conversation: null };
+    const previous = findTurn.get(conversation.id, ticket.turnId);
     if (previous) {
       if (previous.content !== content || previous.companion !== companion) throw new HistoryError(409, 'conflict');
       return { previous, conversation };
@@ -141,7 +150,7 @@ export function createChatHistory(path) {
     const owner = accountKey(account);
     const { previous, conversation } = resolveTurn(owner, ticket, content, companion);
     if (previous) return { savedReply: { ...publicTurn(previous).reply, conversation: { ...publicConversation(conversation), revision: previous.sequence } } };
-    const messages = context.all(ticket.id).reverse().flatMap((turn) => [
+    const messages = (conversation ? context.all(conversation.id) : []).reverse().flatMap((turn) => [
       { role: 'user', content: turn.content },
       { role: 'assistant', content: turn.reply, companion: turn.companion },
     ]);
@@ -156,11 +165,12 @@ export function createChatHistory(path) {
         db.exec('COMMIT');
         return { ...publicTurn(previous).reply, conversation: { ...publicConversation(conversation), revision: previous.sequence } };
       }
+      const { id } = conversation ?? createConversation(owner, story);
       const sequence = ticket.revision + 1;
       const { text, source, ...details } = reply;
-      addTurn.run(ticket.id, sequence, ticket.turnId, content, text, companion, source, JSON.stringify(details));
-      advance.run(sequence, autoTitle(content), story ? JSON.stringify(story) : null, Date.now(), owner, ticket.id, ticket.revision);
-      const updated = publicConversation(requireConversation(owner, ticket.id));
+      addTurn.run(id, sequence, ticket.turnId, content, text, companion, source, JSON.stringify(details));
+      advance.run(sequence, autoTitle(content), story ? JSON.stringify(story) : null, Date.now(), owner, id, ticket.revision);
+      const updated = publicConversation(requireConversation(owner, id));
       db.exec('COMMIT');
       return { ...reply, conversation: updated };
     } catch (error) {

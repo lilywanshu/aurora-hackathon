@@ -18,6 +18,7 @@ test('saved chats are private, survive restart, and keep the identity of each co
   });
   const localFetch = globalThis.fetch;
   let modelCalls = 0;
+  let modelAvailable = true;
   globalThis.fetch = async (url, options) => {
     if (url === 'https://openapi.zhihu.com/access_token') {
       return Response.json({ access_token: options.body.get('code'), expires_in: 1200 });
@@ -28,6 +29,7 @@ test('saved chats are private, survive restart, and keep the identity of each co
     }
     assert.equal(url, 'https://api.deepseek.com/chat/completions');
     modelCalls++;
+    if (!modelAvailable) return Response.json({ choices: [] });
     if (modelCalls === 2) {
       const prompt = JSON.parse(options.body);
       assert.ok(prompt.messages.some(({ content }) => content === '今天想聊聊学习'));
@@ -97,4 +99,49 @@ test('saved chats are private, survive restart, and keep the identity of each co
   } finally {
     reopened.close();
   }
+
+  const newTurn = randomUUID();
+  const startAutomatically = (headers, content = '聊聊社团') => request('/api/chat', {
+    method: 'POST', headers, body: JSON.stringify({
+      startTurnId: newTurn,
+      messages: [{ role: 'user', content }],
+      companion: 'cloud',
+    }),
+  });
+  assert.equal((await startAutomatically({ 'Content-Type': 'application/json' })).status, 401);
+  assert.equal((await startAutomatically({ ...bob, Origin: 'https://other.test' })).status, 403);
+
+  modelAvailable = false;
+  assert.equal((await startAutomatically(bob)).status, 502);
+  assert.deepEqual((await (await request(root, { headers: bob })).json()).conversations, []);
+  modelAvailable = true;
+
+  const [firstAuto, repeatAuto] = await Promise.all([startAutomatically(bob), startAutomatically(bob)]);
+  assert.equal(firstAuto.status, 200);
+  assert.equal(repeatAuto.status, 200);
+  const autoChat = (await firstAuto.json()).conversation;
+  assert.deepEqual((await repeatAuto.json()).conversation, autoChat);
+  assert.equal(autoChat.title, '聊聊社团');
+  assert.equal(autoChat.revision, 1);
+
+  const continued = await request('/api/chat', {
+    method: 'POST', headers: bob,
+    body: JSON.stringify({
+      messages: [{ role: 'user', content: '想先打个招呼' }],
+      companion: 'kanshan',
+      conversation: { id: autoChat.id, revision: 1, turnId: randomUUID() },
+    }),
+  });
+  assert.equal(continued.status, 200);
+  const autoRoute = root + '/' + autoChat.id;
+  assert.equal((await request(autoRoute, { headers: alice })).status, 404);
+  const { turns: savedTurns } = await (await request(autoRoute, { headers: bob })).json();
+  assert.equal(savedTurns.length, 2);
+  assert.deepEqual(savedTurns.map(({ content }) => content), ['聊聊社团', '想先打个招呼']);
+  const list = (await (await request(root, { headers: bob })).json()).conversations;
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, autoChat.id);
+  assert.equal(list[0].revision, 2);
+  assert.equal((await startAutomatically(bob, '重复的编号')).status, 409);
+
 });

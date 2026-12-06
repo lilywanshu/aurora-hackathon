@@ -28,7 +28,11 @@ export function historyAccount(request, auth, store, mutation = true) {
   return account;
 }
 
-export function historyTicket(ticket) {
+export function historyTicket(ticket, startTurnId) {
+  if (startTurnId != null) {
+    if (ticket != null || !validChatId(startTurnId)) throw new HistoryError(400, 'invalid-turn');
+    return { id: null, revision: 0, turnId: startTurnId };
+  }
   if (!validChatId(ticket?.id) || !validChatId(ticket?.turnId) ||
     !Number.isSafeInteger(ticket?.revision) || ticket.revision < 0) {
     throw new HistoryError(400, 'invalid-turn');

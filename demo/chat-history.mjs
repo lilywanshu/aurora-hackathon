@@ -132,8 +132,8 @@ export function mountChatHistory({ openChat, closeChat, currentStory, canNavigat
     return run(async (signal) => {
       const page = await historyRequest(cursor, { signal });
       if (signal.aborted) return;
-      const existing = append ? conversations : [];
-      conversations = [...new Map([...existing, ...page.conversations].map((entry) => [entry.id, entry])).values()];
+      conversations = [...new Map([...page.conversations, ...conversations].map((entry) => [entry.id, entry])).values()];
+      conversations.sort((first, second) => second.updatedAt - first.updatedAt || second.id.localeCompare(first.id));
       next = page.next;
       available = true;
       if (!conversations.length) notify('你还没有保存的聊天。');
@@ -164,7 +164,8 @@ export function mountChatHistory({ openChat, closeChat, currentStory, canNavigat
     });
   });
   return {
-    update,
+    isSignedIn: () => signed,
+    select(conversation) { active = conversation.id; update(conversation); },
     leave() { active = null; render(); },
     setSaveable(value) {
       if (saveable !== value) {
