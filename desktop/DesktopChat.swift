@@ -218,7 +218,7 @@ final class DesktopChat: NSObject, NSTextFieldDelegate {
     }
 
     private func configure() {
-        panel.title = "和刘看山聊聊"
+        panel.title = "和看山聊聊"
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
@@ -226,7 +226,7 @@ final class DesktopChat: NSObject, NSTextFieldDelegate {
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = true
-        panel.setAccessibilityLabel("和刘看山聊聊")
+        panel.setAccessibilityLabel("和看山聊聊")
         panel.onDismiss = { [weak self] in self?.hide() }
 
         let root = NSView()
@@ -284,7 +284,7 @@ final class DesktopChat: NSObject, NSTextFieldDelegate {
         replyText.font = replyFont
         replyText.textColor = .labelColor
         replyText.drawsBackground = false
-        replyText.setAccessibilityLabel("刘看山的回复")
+        replyText.setAccessibilityLabel("看山的回复")
         replyText.isVerticallyResizable = true
         replyText.autoresizingMask = [.width]
         replyText.textContainerInset = .zero

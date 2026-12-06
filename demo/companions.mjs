@@ -3,9 +3,9 @@ const cloudArtwork = 'assets/wardrobe/cloud-classic.webp';
 const companions = {
   kanshan: {
     id: 'kanshan',
-    name: '刘看山',
+    name: '看山',
     shortName: '看山',
-    greeting: '嗨，我是刘看山。今天有什么想说的吗？',
+    greeting: '嗨，我是看山。今天有什么想说的吗？',
     welcome: '嗯哼，看山在。今天哪件事让你一直惦记着？',
     hello: 'assets/kanshan-hello.gif',
     idle: 'assets/kanshan-idle.gif',

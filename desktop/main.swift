@@ -144,7 +144,7 @@ final class BuddyView: NSView {
 
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        setAccessibilityLabel("刘看山")
+        setAccessibilityLabel("看山")
         setAccessibilityHelp("点一下打盹，再点一下叫醒。也可以拎起来轻晃叫醒。右键打开菜单。")
     }
 
@@ -428,7 +428,7 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
         let position = NSRect(x: screen.maxX - size.width - 32, y: screen.minY + 39, width: size.width, height: size.height)
         panel = NSPanel(contentRect: position, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.title = "刘看山桌宠"
+        panel.title = "看山桌宠"
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
@@ -436,7 +436,7 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = view
-        panel.setAccessibilityLabel("刘看山桌宠")
+        panel.setAccessibilityLabel("看山桌宠")
         view.onTap = { [weak self] in
             guard let self else { return }
             switch self.mode {
@@ -460,8 +460,8 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = statusIcon()
         item.button?.imagePosition = .imageOnly
-        item.button?.toolTip = "刘看山桌宠"
-        item.button?.setAccessibilityLabel("刘看山桌宠")
+        item.button?.toolTip = "看山桌宠"
+        item.button?.setAccessibilityLabel("看山桌宠")
         item.menu = menu()
         statusItem = item
         wardrobe.onChange = { [weak self] in self?.applyLook() }
@@ -522,7 +522,7 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
             return true
         }
         icon.isTemplate = true
-        icon.accessibilityDescription = "刘看山小狗头"
+        icon.accessibilityDescription = "看山小狗头"
         return icon
     }
 
@@ -720,7 +720,7 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
         }
         let alert = NSAlert()
         alert.messageText = "开启键位联动"
-        alert.informativeText = "在 macOS 的「输入监控」中允许刘看山桌宠，就能让看山跟着你按键。若开关已经打开但仍没有联动，请移除旧条目，用「＋」重新加入当前的 Aurora Buddy.app，然后退出并重新打开桌宠。"
+        alert.informativeText = "在 macOS 的「输入监控」中允许看山桌宠，就能让看山跟着你按键。若开关已经打开但仍没有联动，请移除旧条目，用「＋」重新加入当前的 Aurora Buddy.app，然后退出并重新打开桌宠。"
         alert.addButton(withTitle: "打开输入监控")
         alert.addButton(withTitle: "稍后")
         NSApp.activate(ignoringOtherApps: true)

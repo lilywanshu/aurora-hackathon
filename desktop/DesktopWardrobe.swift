@@ -30,7 +30,7 @@ enum WindowScene: String, Codable, CaseIterable {
 struct DesktopLook: Codable, Equatable {
     enum Companion: String, Codable, CaseIterable {
         case kanshan, cloud
-        var name: String { self == .cloud ? "团云" : "刘看山" }
+        var name: String { self == .cloud ? "团云" : "看山" }
     }
 
     var companion: Companion = .kanshan

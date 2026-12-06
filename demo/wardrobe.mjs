@@ -1,7 +1,7 @@
 import { setCopy, setCopyAttribute } from './preferences.mjs';
 
 const companions = [
-  { id: 'kanshan', name: '刘看山', note: '知乎赛事角色' },
+  { id: 'kanshan', name: '看山', note: '知乎赛事角色' },
   { id: 'cloud', name: '团云', note: 'Aurora 原创伙伴' },
 ];
 const everyday = [
