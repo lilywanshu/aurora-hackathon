@@ -47,15 +47,3 @@ AURORA_MODEL=qwen3-4b-instruct-2507 node demo/server.mjs
 ```
 
 生成的 `desktop/build/Aurora Buddy.app` 可直接打开。本地 Demo 运行后，桌宠页也会显示「打开 Mac 桌宠」。拖动伙伴可以改位置，右键可以在学习模式、陪伴模式和聊天模式之间切换，或选择「打开网页版」。桌面聊天在伙伴嘴边显示输入条，收到回复才弹出气泡。发送时伙伴会拿出电脑。对话复用本地 Demo 的接口，草稿与对话保存在桌宠进程内存中。实现参考了 [DesktopPetMac](https://github.com/iappyx/DesktopPetMac) 和 [DeskPet](https://github.com/ikentrock/deskpet) 的透明悬浮窗思路。刘看山图像来自 [知乎 S3 官方素材包](https://zhstatic.zhihu.com/skill/application/beb7-261112/kanshan_material.zip)。
-
-## 参赛提交
-
-- **12 月 4 日 23:59 前**完成报名。单人参赛也需建队。
-- 表单中的「参赛想法链接」为必填项。从「去发布想法」发出 Aurora 的项目介绍，保留预填话题「知乎黑客松 2026」，同步到「黑客松脑洞补给站」圈子，再复制该条想法的链接回填。
-- **12 月 5 日 10:00 至 12 月 7 日 10:00**开放作品提交。计划于 **12 月 6 日晚上**提交。以上为香港时间。
-- 在提交窗口内，用赛事支持的托管环境部署 `demo/`，启动命令为 `node server.mjs`。托管容器可设 `HOST=0.0.0.0` 和平台分配的 `PORT`。自由聊天可在托管环境的密钥设置里提供 `DEEPSEEK_API_KEY`，也可启动同机模型并让 `AURORA_MODEL_BASE_URL` 指向回环地址。用无痕窗口从公网试聊至少两轮，确认下一步卡片和示例入口，再填入体验链接。
-- 必交材料为公网可运行体验链接和 [产品说明计划书](product-plan.pdf)。[计划书 HTML 源稿](product-plan.html) 可在浏览器打开并另存为 PDF。
-
-[赛事官网](https://hackathon-s3.event.zhihu.com/) · [报名入口](https://www.zhihu.com/hackathon/register?activity_code=zhihu_hackathon_2026_p3) · [队伍与作品入口](https://www.zhihu.com/hackathon?activity_code=zhihu_hackathon_2026_p3)
-
-本地验证与托管只需 `demo/`。该目录包含自写虚构台词、页面和独立服务。PYD 5C 的理论来源见计划书。模型模式可使用 [Qwen 官方模型](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)、[Unsloth GGUF 权重](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF) 和 [llama.cpp](https://github.com/ggml-org/llama.cpp)。开发过程中使用了 Codex 辅助实现与本地验证。
