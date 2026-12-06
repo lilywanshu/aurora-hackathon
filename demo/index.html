@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="zh-Hans" data-companion="kanshan">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Aurora · 刘看山 AI 学习伙伴</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/aurora-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="wardrobe.css">
+  <script src="app.mjs" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a class="wordmark" href="#home" aria-label="Aurora 首页"><span class="orb" aria-hidden="true"></span>Aurora</a>
+      <div class="top-actions">
+        <span class="edition">AI × 陪伴与交互</span>
+        <div class="companion-switch" role="group" aria-label="选择陪伴主题">
+          <button type="button" data-select-companion="kanshan" aria-pressed="true">看山</button>
+          <button type="button" data-select-companion="cloud" aria-pressed="false">团云</button>
+        </div>
+        <a class="guide-link" href="#guide">产品说明</a>
+        <details class="display-settings" id="display-settings">
+          <summary>显示设置</summary>
+          <div class="display-menu">
+            <label for="site-language">语言</label>
+            <select id="site-language">
+              <option value="zh-Hans" lang="zh-Hans" translate="no">简体中文</option>
+              <option value="zh-Hant" lang="zh-HK" translate="no">繁體中文</option>
+            </select>
+            <label for="site-font">字体</label>
+            <select id="site-font">
+              <option value="sans">黑体 · 清晰</option>
+              <option value="serif">宋体 · 阅读</option>
+              <option value="kai">楷体 · 手写</option>
+            </select>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <main class="frame home-page" id="home-view" data-view="home">
+    <div class="episode-shelf" id="home-episodes" role="group" aria-label="选择校园故事"></div>
+    <section class="home-hero" aria-labelledby="home-title">
+      <div>
+        <p class="eyebrow" id="home-story-time">22:41 · 宿舍</p>
+        <h1 id="home-title" tabindex="-1">今晚，文档还是空的</h1>
+        <p class="lede" id="home-story-lede">明天小组要交报告。桌灯亮着，你打了几个字，又删了。这时，手机屏幕亮了一下。</p>
+        <blockquote class="home-message"><span id="home-story-from">小组群</span><span id="home-story-message">「你那段写得怎么样了？」</span></blockquote>
+        <fieldset class="home-companions">
+          <legend>想让谁陪你走进这段故事？</legend>
+          <div class="companion-switch">
+            <button type="button" data-select-companion="kanshan" aria-pressed="true">刘看山</button>
+            <button type="button" data-select-companion="cloud" aria-pressed="false">团云</button>
+          </div>
+        </fieldset>
+        <p class="home-approach" id="home-story-arrival" aria-live="polite">看山挪到桌灯旁，给你腾出放手机的地方。</p>
+        <a class="primary hero-chat" href="#story"><span id="home-story-action">把第一句话说给看山听</span><span aria-hidden="true">→</span></a>
+      </div>
+      <div class="home-mascot">
+        <button type="button" id="home-mascot-button" aria-label="和刘看山打招呼">
+          <picture>
+            <source id="home-still" media="(prefers-reduced-motion: reduce)" srcset="assets/kanshan-still.jpg">
+            <img id="home-art" src="assets/kanshan-hello.gif" alt="" width="320" height="320">
+          </picture>
+          <canvas id="home-cloud-greeting" width="540" height="540" aria-hidden="true" hidden></canvas>
+        </button>
+        <p id="home-hello" class="home-hello" role="status">刘看山</p>
+      </div>
+    </section>
+    <nav class="entrances" aria-label="选择体验">
+      <a class="entrance entrance-chat" href="#chat"><span class="entry-mark" aria-hidden="true">✦</span><h2>自由聊天</h2><p data-companion-copy="freeChatIntro">和看山聊聊学习、心情或日常。</p><span class="entry-arrow" aria-hidden="true">→</span></a>
+      <a class="entrance entrance-play" href="#play"><span class="entry-mark" aria-hidden="true">◇</span><h2 data-companion-copy="play">和看山玩会儿</h2><p data-companion-copy="playIntro">喂它小鱼干、陪它玩球，或者看它打个盹。</p><span class="entry-arrow" aria-hidden="true">→</span></a>
+      <a class="entrance entrance-desktop" href="#desktop"><span class="entry-mark" aria-hidden="true">⌘</span><h2>桌宠</h2><p>让刘看山或团云待在 Mac 桌面，陪你学习、休息或聊天。</p><span class="entry-arrow" aria-hidden="true">→</span></a>
+    </nav>
+    <section class="home-pyd" aria-labelledby="home-pyd-title">
+      <h2 id="home-pyd-title">伙伴怎么陪你</h2>
+      <div>
+        <p>我们用积极青年发展框架（PYD 5C）设计对话。看山和团云会留意你试过的办法、你在乎的事，还有曾经帮过你的人。</p>
+        <details>
+          <summary>故事里怎样用到 5C</summary>
+          <dl class="pyd-examples">
+            <dt>能力</dt><dd>用自己会的办法写下第一句，或先列出几个关键词。</dd>
+            <dt>信心</dt><dd>看见自己已经做过的事，比如读完资料，或整理好一个例子。</dd>
+            <dt>联结</dt><dd>想起可以一起对提纲的队友，或愿意听你说几句的人。</dd>
+            <dt>品格</dt><dd>想想自己看重什么，例如如实说进度，再和队友商量分工。</dd>
+            <dt>关怀</dt><dd>给自己和队友留一点余地，可以先歇一会儿，等想说再继续。</dd>
+          </dl>
+          <p>需要更多支持时，也可以找信任的人或学校辅导中心聊聊。</p>
+          <p><a href="https://journals.sagepub.com/doi/10.1177/0272431604272461" target="_blank" rel="noopener noreferrer">PYD 5C 原始研究（Lerner 等，2005）↗</a> <a href="https://extension.unh.edu/sites/default/files/migrated_unmanaged_files/Resource002785_Rep4143.pdf" target="_blank" rel="noopener noreferrer">公开全文 PDF ↗</a></p>
+        </details>
+        <a class="reflection-entry" href="#reflection">问卷与计分 <span aria-hidden="true">→</span></a>
+        <a class="wardrobe-entry" href="#wardrobe">去伙伴试衣间 <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  </main>
+
+  <main class="frame workspace story-page" id="story-view" data-view="story" hidden>
+    <section class="intro story-intro" aria-labelledby="story-title">
+      <a class="back-link" href="#home">← 返回首页</a>
+      <h1 id="story-title" tabindex="-1">今晚，<br>文档还是空的。</h1>
+      <figure class="story-scene">
+        <img id="story-image" src="assets/wardrobe/scene-lamp.webp" alt="" width="627" height="627">
+        <figcaption>
+          <span id="story-time">22:41 · 宿舍</span>
+          <p id="story-scene-line">你把手机翻过来，桌灯还亮着。</p>
+        </figcaption>
+      </figure>
+      <p class="context-note">虚构校园故事 · 基于积极青年发展框架（PYD 5C）</p>
+    </section>
+    <section class="conversation story-conversation" aria-labelledby="story-chat-title">
+      <header class="chat-header">
+        <div class="chat-heading">
+          <img id="story-portrait" class="story-portrait" src="assets/kanshan-still.jpg" alt="" width="44" height="44">
+          <div>
+            <h2 id="story-chat-title" data-companion-copy="chat">和看山聊聊</h2>
+            <p id="story-chapter">桌灯还亮着</p>
+          </div>
+        </div>
+        <button type="button" class="quiet" id="story-restart" hidden>重读故事</button>
+      </header>
+      <div class="chat-scroll" id="story-scroll">
+        <div class="messages" id="story-messages" role="log" aria-label="故事对话" aria-live="polite" aria-relevant="additions"></div>
+        <section class="plan story-ending" id="story-ending" aria-labelledby="story-ending-title" hidden>
+          <h3 id="story-ending-title" tabindex="-1">你留在群聊输入框里的草稿</h3>
+          <p id="story-draft"></p>
+          <details class="plan-pyd">
+            <summary>回看这段故事里的 PYD 5C</summary>
+            <dl class="pyd-examples" id="story-reflection"></dl>
+          </details>
+          <a class="quiet story-free-chat" id="story-continue" href="#chat">带着这段故事继续聊 <span aria-hidden="true">→</span></a>
+        </section>
+      </div>
+      <div class="controls story-controls" id="story-controls">
+        <p class="choose-label" id="story-select-label">选一句你想说的话</p>
+        <div class="choices" id="story-choices" role="group" aria-labelledby="story-select-label"></div>
+      </div>
+    </section>
+  </main>
+
+  <main class="frame guide-page" id="guide-view" data-view="guide" hidden>
+    <a class="back-link" href="#home">← 返回首页</a>
+    <div class="guide-intro">
+      <p class="eyebrow">知四就是力量 · 知乎黑客松 S3</p>
+      <h1 tabindex="-1">Aurora 产品使用说明</h1>
+      <p>Aurora 是由大学生团队「知四就是力量」开发的 AI 伙伴，专注大学生心理健康与日常陪伴。刘看山和团云可以陪你聊学业压力、社交适应和日常心情。</p>
+      <p>你可以先体验一段校园情景演示，结束后带着故事继续聊。也可以从首页选择「<a href="#chat">自由聊天</a>」，直接聊你自己的事。</p>
+      <a class="primary guide-action" href="#home">选一段校园故事 <span aria-hidden="true">→</span></a>
+    </div>
+    <section aria-labelledby="guide-steps">
+      <h2 id="guide-steps">从哪里开始</h2>
+      <ol class="guide-steps">
+        <li>
+          <strong>选故事和伙伴</strong>
+          <p>从宿舍小组报告、图书馆测验受挫、第一次参加社团集体活动里挑一段。刘看山和团云有各自的台词。</p>
+          <figure class="guide-shot">
+            <a href="assets/guide/campus-home.jpg" target="_blank" rel="noopener"><img src="assets/guide/campus-home.jpg" alt="打开 Aurora 首页可以选三段校园故事，再选刘看山或团云" width="1120" height="672" loading="lazy"></a>
+          </figure>
+        </li>
+        <li>
+          <strong>选一句想说的话</strong>
+          <p>每次选择都会带出下一段陪伴对话。最后会留下一份草稿、便签或开场白，并可以展开回看 5C。</p>
+          <figure class="guide-shot">
+            <a href="assets/guide/story-choices.jpg?v=2" target="_blank" rel="noopener"><img src="assets/guide/story-choices.jpg?v=2" alt="在《成绩出来了》里，你和刘看山对话，可以选择下一句想说的话" width="1120" height="545" loading="lazy"></a>
+          </figure>
+        </li>
+        <li>
+          <strong>接着自由聊</strong>
+          <div class="guide-split">
+            <p>点击「带着这段故事继续聊」。伙伴会参考刚才的选择，你也可以换个话题，或清除故事背景。</p>
+            <figure class="guide-shot">
+              <a href="assets/guide/free-chat.jpg?v=3" target="_blank" rel="noopener"><img src="assets/guide/free-chat.jpg?v=3" alt="自由聊天带入《成绩出来了》的故事背景，看山记得用户想找小程一起看题" width="608" height="545" loading="lazy"></a>
+            </figure>
+          </div>
+        </li>
+      </ol>
+    </section>
+    <section aria-labelledby="guide-pyd">
+      <h2 id="guide-pyd">陪伴怎么用到 PYD 5C</h2>
+      <div class="guide-split">
+        <div>
+          <p>关怀体现为给感受留空间，信心来自看见已做到的事，能力体现为练习一个办法，联结体现为找到可求助的人，品格体现为按自己重视的方式行动。自由聊天会依当前话题选用合适的方向。</p>
+          <a class="reflection-entry" href="#reflection">查看量表与计分 <span aria-hidden="true">→</span></a>
+        </div>
+        <figure class="guide-shot">
+          <a href="assets/guide/pyd-reflection.jpg" target="_blank" rel="noopener"><img src="assets/guide/pyd-reflection.jpg" alt="故事结束后留下复盘便签，并按关怀、信心、能力、联结和品格回看自己的选择" width="556" height="356" loading="lazy"></a>
+        </figure>
+      </div>
+      <p><a href="https://journals.sagepub.com/doi/10.1177/0272431604272461" target="_blank" rel="noopener noreferrer">PYD 5C 原始研究（Lerner 等，2005）↗</a> · <a href="https://extension.unh.edu/sites/default/files/migrated_unmanaged_files/Resource002785_Rep4143.pdf" target="_blank" rel="noopener noreferrer">公开全文 PDF ↗</a></p>
+    </section>
+    <section aria-labelledby="guide-features">
+      <h2 id="guide-features">Mac 桌宠的学习与陪伴</h2>
+      <p>右键点击桌宠即可切换模式。</p>
+      <dl class="guide-modes">
+        <dt>学习模式</dt>
+        <dd>写作业或复习时，伙伴的视线会跟着鼠标移动。在 macOS 允许「输入监控」后，它还会跟着你的按键敲键盘。</dd>
+        <dt>陪伴模式</dt>
+        <dd>点桌宠旁的饭碗看「一会儿吃什么」，点衣服图标看「今天穿什么」，穿搭建议会参考所在城市的天气。右键打开「休息提醒」，可设为 25、50 或 90 分钟，也可关闭。屏幕持续亮到设定时间时，伙伴会提醒你休息，也可以选「10 分钟后再提醒」。</dd>
+        <dt>聊天模式</dt>
+        <dd>点伙伴唤出嘴边的输入框，可以聊学业、人际关系或日常心情。伙伴用 PYD 5C 陪你聊，收到回复时会在身旁弹出气泡。</dd>
+      </dl>
+      <div class="guide-desktop-gallery">
+        <figure class="guide-shot">
+          <a href="assets/guide/desktop-work.png" target="_blank" rel="noopener"><img src="assets/guide/desktop-work.png" alt="穿雨衣的刘看山在雨天窗边按键盘" width="618" height="591" loading="lazy"></a>
+          <figcaption><strong>一起学习</strong> 刘看山跟着你的按键敲键盘。</figcaption>
+        </figure>
+        <figure class="guide-shot">
+          <a href="assets/guide/desktop-music.png" target="_blank" rel="noopener"><img src="assets/guide/desktop-music.png" alt="穿中秋披肩的团云在日落窗边戴耳机听歌" width="618" height="591" loading="lazy"></a>
+          <figcaption><strong>学习间隙听歌</strong> 暂停打字一会儿，团云会戴上耳机。</figcaption>
+        </figure>
+        <figure class="guide-shot">
+          <a href="assets/guide/desktop-rest.png" target="_blank" rel="noopener"><img src="assets/guide/desktop-rest.png" alt="穿中秋披肩的团云在夜晚窗边趴着睡觉" width="618" height="591" loading="lazy"></a>
+          <figcaption><strong>打个盹</strong> 空闲久一点，团云会在窗边睡着，点一下就能叫醒。</figcaption>
+        </figure>
+        <figure class="guide-shot">
+          <a href="assets/guide/desktop-companion.png" target="_blank" rel="noopener"><img src="assets/guide/desktop-companion.png" alt="陪伴模式里的团云穿着鹅黄雨衣站在雨天窗边" width="618" height="591" loading="lazy"></a>
+          <figcaption><strong>雨天陪伴</strong> 窗景切到雨天时，团云会自动换上雨衣。</figcaption>
+        </figure>
+        <figure class="guide-shot guide-desktop-chat">
+          <a href="assets/guide/desktop-chat.png" target="_blank" rel="noopener"><img src="assets/guide/desktop-chat.png" alt="刘看山的桌面输入框上方弹出一条小组报告话题的回复气泡" width="1326" height="636" loading="lazy"></a>
+          <figcaption><strong>桌面聊天</strong> 发出消息后，回复气泡会出现在刘看山旁边。</figcaption>
+        </figure>
+      </div>
+      <div class="guide-split guide-easter-eggs">
+        <div>
+          <h3>桌宠彩蛋</h3>
+          <p>学习模式里，打字太快，伙伴会鼓着脸抗议。用鼠标绕着它的头打转，伙伴会晕得眼冒小星星。</p>
+          <p><strong>还有更多彩蛋等你去发掘。</strong></p>
+        </div>
+        <figure class="guide-shot">
+          <a href="assets/guide/desktop-easter-eggs.png" target="_blank" rel="noopener"><img src="assets/guide/desktop-easter-eggs.png" alt="两个桌宠彩蛋的剪影，刘看山在键盘前生气，团云头边绕着星星" width="1032" height="378" loading="lazy"></a>
+        </figure>
+      </div>
+      <p>试衣间里可以预览服装和桌宠窗景。</p>
+      <figure class="guide-shot guide-wardrobe-shot">
+        <a href="assets/guide/wardrobe.jpg" target="_blank" rel="noopener"><img src="assets/guide/wardrobe.jpg" alt="试衣间的团云穿着鹅黄雨衣，右侧可切换衣服、校园场景和桌宠窗景" width="1280" height="1233" loading="lazy"></a>
+        <figcaption>试衣间里的团云和雨天窗景</figcaption>
+      </figure>
+      <p>三段校园故事可以直接在浏览器里体验。网页和桌宠的自由聊天都以 PYD 5C 为框架。</p>
+      <p>使用外部 AI 服务时，你发送的消息、近期对话和你选择带入的故事背景会发送给该服务，用来生成回复。刷新网页会清除页面中的会话。</p>
+      <p>刘看山形象来自知乎赛事素材，团云为 Aurora 的原创伙伴。</p>
+    </section>
+  </main>
+
+  <main class="frame guide-page reflection-page" id="reflection-view" data-view="reflection" hidden>
+    <a class="back-link" href="#home">← 返回首页</a>
+    <header class="guide-intro">
+      <h1 tabindex="-1">问卷与计分</h1>
+      <p>你可以填写 PYD 5C 或生活满意度问卷，也可以查阅 DASS-21 的来源与计分方法。答案仅保留在当前页面。</p>
+    </header>
+    <nav class="reflection-switch" aria-label="选择量表">
+      <a href="#reflection" data-scale-link="pyd" aria-current="page">PYD 5C</a>
+      <a href="#reflection/swls" data-scale-link="swls">生活满意度 SWLS</a>
+      <a href="#reflection/dass" data-scale-link="dass">DASS-21 原题</a>
+    </nav>
+    <section data-scale-panel="pyd" aria-labelledby="pyd-scale-title">
+      <h2 id="pyd-scale-title">极简版积极青少年发展量表（PYD-VSF）</h2>
+      <p>共 16 题，涵盖能力、信心、人际、品格和关爱。请按每条描述与你实际情况的符合程度作答。</p>
+      <details class="scale-method">
+        <summary>计分方法与来源</summary>
+        <p>每题由「非常不符合」到「非常符合」计 1–5 分，16 题直接加总，范围为 16–80 分。得分越高，表示自评的积极发展水平越高。</p>
+        <p>本页采用黄柳玥等（2022）验证的 16 题中文版。五档作答选项见论文第 1.2.1 节。</p>
+        <p><a href="https://zxws.cbpt.cnki.net/portal/journal/portal/client/paper/4c276886d3ad184cff59626f394661ac" target="_blank" rel="noopener noreferrer">黄柳玥等（2022），《极简版积极青少年发展量表中文版的效度和信度检验》↗</a></p>
+      </details>
+      <form id="reflection-form" aria-label="PYD 5C 问卷">
+        <div class="reflection-questions"></div>
+        <div class="reflection-actions">
+          <button class="primary" type="submit">查看作答与分数</button>
+          <button class="quiet" type="reset">清空选择</button>
+        </div>
+        <p role="status" hidden>可以先答任意一题。</p>
+      </form>
+      <div class="reflection-results" aria-labelledby="reflection-results-title" role="region" hidden>
+        <h3 id="reflection-results-title" tabindex="-1">你的 PYD 5C 作答</h3>
+        <p></p>
+        <ol></ol>
+        <a class="reflection-entry" href="#chat">打开自由聊天 <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <section data-scale-panel="swls" aria-labelledby="swls-scale-title" hidden>
+      <h2 id="swls-scale-title">生活满意度量表（SWLS）</h2>
+      <p>共 5 题，关注你对整体生活的满意程度。请按你对每条陈述的同意程度作答。</p>
+      <details class="scale-method">
+        <summary>计分方法、分数区间与来源</summary>
+        <p>每题由「非常不同意」到「非常同意」计 1–7 分。五题直接加总，总分为 5–35 分。以下是原表的生活满意度描述区间。</p>
+        <dl class="pyd-examples swls-bands"></dl>
+        <p>量表由 Diener、Emmons、Larsen 和 Griffin（1985）发表。中文题目沿用 Ed Diener 官网收录的 Mantak Yuen 译本。</p>
+        <ul>
+          <li><a href="https://eddiener.com/satisfaction-with-life-scale-swls/" target="_blank" rel="noopener noreferrer">Ed Diener 的 SWLS 官方页面 ↗</a></li>
+          <li><a href="https://eddiener.com/wp-content/uploads/2025/02/SWLS_Chinese.pdf" target="_blank" rel="noopener noreferrer">官方页面收录的中文题表 ↗</a></li>
+          <li><a href="https://eddiener.com/wp-content/uploads/2024/09/SWLS-Scale.pdf" target="_blank" rel="noopener noreferrer">英文原表与计分区间 ↗</a></li>
+        </ul>
+      </details>
+      <form aria-label="生活满意度问卷">
+        <div class="reflection-questions"></div>
+        <div class="reflection-actions">
+          <button class="primary" type="submit">查看作答与分数</button>
+          <button class="quiet" type="reset">清空选择</button>
+        </div>
+        <p role="status" hidden>可以先答任意一题。</p>
+      </form>
+      <div class="reflection-results" aria-labelledby="swls-results-title" role="region" hidden>
+        <h3 id="swls-results-title" tabindex="-1">你的生活满意度作答</h3>
+        <p></p>
+        <ol></ol>
+      </div>
+    </section>
+    <section data-scale-panel="dass" aria-labelledby="dass-scale-title" hidden>
+      <h2 id="dass-scale-title">抑郁、焦虑与压力量表简版（DASS-21）</h2>
+      <p>这份量表有 21 题，记录过去一周的相关感受。参赛页提供原题预览和专业计分资料。</p>
+      <details class="scale-method" open>
+        <summary>中文版原题（21 题）</summary>
+        <p lang="zh-Hant" translate="no">原表的四檔選項為「不適用」（0 分）、「頗適用，或間中適用」（1 分）、「很適用，或經常適用」（2 分）及「最適用，或常常適用」（3 分）。</p>
+        <ol lang="zh-Hant" translate="no">
+          <li>我覺得很難讓自己安靜下來</li>
+          <li>我感到口乾</li>
+          <li>我好像不能再有任何愉快、舒暢的感覺</li>
+          <li>我感到呼吸困難（例如不是做運動時也感到氣促或透不過氣來）</li>
+          <li>我感到很難自動去開始工作</li>
+          <li>我對事情往往作出過敏反應</li>
+          <li>我感到顫抖（例如手震）</li>
+          <li>我覺得自己消耗很多精神</li>
+          <li>我憂慮一些令自己恐慌或出醜的場合</li>
+          <li>我覺得自己對將來沒有甚麼可盼望</li>
+          <li>我感到忐忑不安</li>
+          <li>我感到很難放鬆自己</li>
+          <li>我感到憂鬱沮喪</li>
+          <li>我無法容忍任何阻礙我繼續工作的事情</li>
+          <li>我感到快要恐慌了</li>
+          <li>我對任何事也不能熱衷</li>
+          <li>我覺得自己不怎麼配做人</li>
+          <li>我發覺自己很容易被觸怒</li>
+          <li>我察覺自己在沒有明顯的體力勞動時，也感到心律不正常</li>
+          <li>我無緣無故地感到害怕</li>
+          <li>我感到生命毫無意義</li>
+        </ol>
+        <p><a href="https://www2.psy.unsw.edu.au/groups/dass/Chinese/Chinese%20DASS21.pdf" target="_blank" rel="noopener noreferrer">查看 UNSW 收录的中文版原表 PDF ↗</a></p>
+      </details>
+      <h3>三个分量表怎么计分</h3>
+      <p>每题计 0–3 分。每个分量表各含 7 题，把对应题目的分数相加，再乘以 2，得到可和 DASS 原量表常模比较的分数。每个分量表换算后的范围为 0–42 分。</p>
+      <dl class="pyd-examples">
+        <dt>抑郁</dt><dd>第 3、5、10、13、16、17、21 题</dd>
+        <dt>焦虑</dt><dd>第 2、4、7、9、15、19、20 题</dd>
+        <dt>压力</dt><dd>第 1、6、8、11、12、14、18 题</dd>
+      </dl>
+      <p>例如某个分量表的 7 题合计 6 分，换算后为 12 分。严重程度分级和常模由专业人员参考官方手册解读。</p>
+      <h3>原始来源</h3>
+      <ul>
+        <li><a href="https://www.psy.unsw.edu.au/dass/" target="_blank" rel="noopener noreferrer">UNSW 的 DASS 官网与 Lovibond 量表手册 ↗</a></li>
+        <li><a href="https://dass.psy.unsw.edu.au/Chinese/tmhc.htm" target="_blank" rel="noopener noreferrer">官网下载的 DASS-21 中文题表与计分键 ↗</a></li>
+        <li><a href="https://www2.psy.unsw.edu.au/dass/DASSFAQ.htm" target="_blank" rel="noopener noreferrer">官方计分与施测说明（第 5、9、21、30 问）↗</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <main class="frame wardrobe-page" id="wardrobe-view" data-view="wardrobe" hidden>
+    <a class="back-link" href="#home">← 返回首页</a>
+    <div class="wardrobe-heading">
+      <h1 id="wardrobe-title" tabindex="-1">伙伴试衣间</h1>
+      <p>选个伙伴，换套衣服，再挑今天想待的地方。</p>
+    </div>
+    <div class="wardrobe-layout">
+      <figure class="wardrobe-stage" aria-labelledby="wardrobe-current-name" aria-describedby="wardrobe-current-look">
+        <img id="wardrobe-backdrop" class="wardrobe-backdrop" src="assets/wardrobe/scene-dorm.webp" width="627" height="627" alt="">
+        <span class="wardrobe-shadow" aria-hidden="true"></span>
+        <img id="wardrobe-portrait" class="wardrobe-portrait" src="assets/wardrobe/kanshan-classic.webp" width="360" height="360" alt="刘看山">
+        <figcaption class="wardrobe-caption" aria-live="polite">
+          <strong id="wardrobe-current-name">刘看山</strong>
+          <span id="wardrobe-current-look">原本的样子 · 晨光宿舍</span>
+        </figcaption>
+      </figure>
+      <form id="wardrobe-form" class="wardrobe-controls" aria-label="选择外观">
+        <fieldset class="wardrobe-set">
+          <legend>伙伴</legend>
+          <div class="wardrobe-grid wardrobe-grid-companion" id="wardrobe-companions"></div>
+        </fieldset>
+        <fieldset class="wardrobe-set">
+          <legend>衣服</legend>
+          <p class="wardrobe-subheading">日常</p>
+          <div class="wardrobe-grid" id="wardrobe-everyday"></div>
+          <p class="wardrobe-subheading">节日</p>
+          <div class="wardrobe-grid" id="wardrobe-holidays"></div>
+        </fieldset>
+        <fieldset class="wardrobe-set">
+          <legend>校园场景</legend>
+          <p class="wardrobe-subheading">用于试衣间预览</p>
+          <div class="wardrobe-grid" id="wardrobe-scenes"></div>
+        </fieldset>
+        <fieldset class="wardrobe-set">
+          <legend>桌宠窗景</legend>
+          <div class="wardrobe-window-settings">
+            <div class="wardrobe-window-preview" id="wardrobe-window-preview" data-sky="day" aria-hidden="true">
+              <div class="wardrobe-glass">
+                <span class="wardrobe-window-orb"></span>
+                <span class="wardrobe-window-cloud"></span>
+                <span class="wardrobe-window-rain"></span>
+              </div>
+              <img id="wardrobe-window-portrait" src="assets/wardrobe/kanshan-classic.webp" width="360" height="360" alt="">
+            </div>
+            <div class="wardrobe-grid wardrobe-window-options" id="wardrobe-window-scenes"></div>
+          </div>
+          <p class="wardrobe-window-status" id="wardrobe-window-status" role="status"></p>
+          <p class="wardrobe-subheading">雨天自动换上雨衣，离开雨景后换回原来的搭配。</p>
+        </fieldset>
+        <div class="wardrobe-actions">
+          <button type="button" class="quiet wardrobe-reset" id="wardrobe-reset" disabled>恢复默认</button>
+          <button type="button" class="wardrobe-sync" id="wardrobe-sync" hidden>同步搭配和窗景</button>
+          <span class="wardrobe-sync-status" id="wardrobe-sync-status" role="status"></span>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <main class="frame workspace" id="chat-view" data-view="chat" hidden>
+    <section class="intro" aria-labelledby="main-title">
+      <div class="intro-copy">
+        <a class="back-link" href="#home">← 返回首页</a>
+        <h1 id="main-title" tabindex="-1">从一句话<br>开始聊。</h1>
+        <p class="lede">作业遇到卡点、考试后有点失落，或者今天发生了一件想分享的小事，都可以聊。</p>
+      </div>
+      <p class="context-note">基于积极青年发展（PYD 5C）设计。</p>
+    </section>
+
+    <section class="conversation" aria-labelledby="chat-title">
+      <header class="chat-header">
+        <div class="chat-heading">
+          <span class="orb avatar" aria-hidden="true"></span>
+          <div>
+            <h2 id="chat-title" data-companion-copy="chat">和看山聊聊</h2>
+            <p id="mode">正在准备对话…</p>
+          </div>
+        </div>
+        <div class="chat-tools">
+          <div id="kanshan-dock" hidden></div>
+          <button type="button" class="quiet" id="restart" hidden>重新开始</button>
+        </div>
+      </header>
+
+      <div class="chat-story-context" id="chat-story-context" hidden>
+        <div><strong id="chat-story-title"></strong><p id="chat-story-prompt"></p></div>
+        <button type="button" class="quiet" id="clear-story-context">清除背景</button>
+      </div>
+      <div id="chat-scroll" class="chat-scroll">
+        <div id="welcome" class="welcome">
+          <div id="kanshan-home">
+            <div class="kanshan" id="kanshan">
+              <button type="button" class="kanshan-button" id="kanshan-button" aria-label="和刘看山打招呼" aria-expanded="false" aria-controls="kanshan-greeting">
+                <picture class="kanshan-portrait">
+                  <source id="chat-still" media="(prefers-reduced-motion: reduce)" srcset="assets/kanshan-still.jpg">
+                  <img id="kanshan-art" src="assets/kanshan-idle.gif" alt="" draggable="false" width="320" height="320">
+                </picture>
+              </button>
+              <p class="kanshan-menu" id="kanshan-greeting" hidden>嗨，我是刘看山。</p>
+            </div>
+          </div>
+          <p class="opening" id="chat-opening">你好，我是刘看山。</p>
+          <p class="example-intro" id="example-intro" hidden>这里暂时无法连接聊天。你可以先去宿舍，和伙伴聊聊今晚的故事。</p>
+        </div>
+        <div id="messages" class="messages" role="log" aria-label="对话消息" aria-live="polite" aria-relevant="additions" hidden></div>
+        <p id="pending" class="chat-status" role="status" tabindex="-1" hidden>正在回应…</p>
+        <section id="plan" class="plan" aria-labelledby="plan-title" hidden>
+          <h3 id="plan-title" tabindex="-1">你选的下一步</h3>
+          <p id="plan-text"></p>
+          <section class="zhihu-reading" aria-labelledby="zhihu-title">
+            <h4 id="zhihu-title">知乎相关问答</h4>
+            <p id="zhihu-status" role="status"></p>
+            <ul id="zhihu-results" class="zhihu-results" role="list" hidden></ul>
+            <a id="zhihu" class="community" href="https://www.zhihu.com/search" target="_blank" rel="noopener noreferrer">打开知乎搜索 <span aria-hidden="true">↗</span></a>
+            <small>预设搜索词 <span id="topic"></span></small>
+          </section>
+        </section>
+      </div>
+
+      <div class="controls">
+        <form id="composer" class="composer" hidden>
+          <label for="draft">说说你想聊的事</label>
+          <div class="compose-row">
+            <textarea id="draft" rows="2" maxlength="360" autocomplete="off" spellcheck="false" placeholder="例如：我打开文档半天了，还是不知道怎么开头。" required></textarea>
+            <button type="submit" class="primary" id="send" disabled>发送</button>
+          </div>
+          <p id="chat-error" class="chat-error" role="alert" hidden></p>
+        </form>
+        <a class="example quiet" id="start" href="#story" hidden>进入校园故事 <span aria-hidden="true">→</span></a>
+        <div class="quick-questions" id="chat-quick" aria-label="随口问问" hidden>
+          <button type="button" data-chat-question="今天吃什么">今天吃什么</button>
+          <button type="button" data-chat-question="今天穿什么">今天穿什么</button>
+        </div>
+        <div id="actions" hidden>
+          <div class="pause-row">
+            <p id="paused" role="status" hidden>已暂停。你可以随时回来继续。</p>
+            <button type="button" class="quiet" id="save-step" hidden>把上一句记为下一步</button>
+            <button type="button" class="quiet" id="pause" hidden>先暂停</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <main class="frame activity-page" id="play-view" data-view="play" hidden>
+    <a class="back-link" href="#home">← 返回首页</a>
+    <h1 tabindex="-1" data-companion-copy="play">和看山玩会儿</h1>
+    <div class="activity-grid">
+      <section class="pet-stage" aria-label="伙伴的状态">
+        <div class="pet-status" data-pet-label role="status">看山在旁边</div>
+        <div class="pet-artwork" data-pet-artwork>
+          <picture><source id="play-still" media="(prefers-reduced-motion: reduce)" srcset="assets/kanshan-still.jpg"><img data-pet-art src="assets/kanshan-idle.gif" alt="" width="320" height="320"></picture>
+          <canvas class="pet-resting" width="255" height="258" aria-hidden="true"></canvas>
+          <img class="pet-resting cloud-resting" src="assets/cloud-resting.webp?v=2" alt="" width="255" height="258" aria-hidden="true">
+          <span class="pet-treat" aria-hidden="true">🐟</span>
+          <button type="button" class="pet-touch" aria-label="让刘看山打个盹"></button>
+        </div>
+        <span class="pet-symbol" data-pet-symbol aria-hidden="true" hidden></span>
+        <p class="pet-touch-hint" data-companion-copy="touch">点一下看山打盹，再点一下叫醒</p>
+      </section>
+      <section class="activity-panel" aria-labelledby="play-actions-title">
+        <h2 id="play-actions-title">玩什么？</h2>
+        <div class="pet-actions">
+          <button type="button" data-pet-action="feed" data-companion-copy="feed">🐟 喂小鱼干</button>
+          <button type="button" data-pet-action="play" data-companion-copy="game">🏀 一起玩球</button>
+          <button type="button" data-pet-action="sleep">☾ 打个盹</button>
+          <button type="button" data-pet-action="wake">✦ 叫醒它</button>
+          <button type="button" data-pet-action="think">… 看它想事情</button>
+        </div>
+        <p class="pet-counts">喂食 <strong data-pet-count="snacks">0</strong> <span aria-hidden="true">·</span> 玩耍 <strong data-pet-count="plays">0</strong></p>
+        <a class="wardrobe-entry" href="#wardrobe">试搭伙伴外观 <span aria-hidden="true">→</span></a>
+        <div class="activity-daily">
+          <h2 data-companion-copy="ask">问看山一个小问题</h2>
+          <div class="quick-questions"><button type="button" data-play-daily="meal">今天吃什么</button><button type="button" data-play-daily="outfit">今天穿什么</button></div>
+          <div id="play-daily-result"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <main class="frame activity-page" id="desktop-view" data-view="desktop" hidden>
+    <a class="back-link" href="#home">← 返回首页</a>
+    <h1 tabindex="-1">桌宠</h1>
+    <div class="activity-grid">
+      <div class="desktop-preview">
+        <div class="companion-pair">
+          <figure class="companion-portrait">
+            <img src="assets/wardrobe/kanshan-classic.webp" alt="" width="360" height="360">
+            <figcaption>刘看山</figcaption>
+          </figure>
+          <figure class="companion-portrait">
+            <img src="assets/wardrobe/cloud-classic.webp" alt="" width="360" height="360">
+            <figcaption>团云</figcaption>
+          </figure>
+        </div>
+      </div>
+      <section class="activity-panel" aria-labelledby="desktop-title">
+        <h2 id="desktop-title">把伙伴带到桌面</h2>
+        <p>右键切换学习模式、陪伴模式或聊天模式。想换伙伴时，可以到试衣间选刘看山或团云。</p>
+        <button type="button" id="launch-desktop" class="launch-button" hidden>打开 Mac 桌宠 <span aria-hidden="true">↗</span></button>
+        <p id="desktop-feedback" class="desktop-feedback" role="status">桌宠需在 Mac 上通过 Aurora Buddy 应用打开。</p>
+        <a class="wardrobe-entry" href="#wardrobe">去伙伴试衣间 <span aria-hidden="true">→</span></a>
+      </section>
+    </div>
+  </main>
+
+  <template id="daily-template">
+    <article class="daily-card">
+      <header><h3 data-daily-title></h3><button type="button" class="quiet" data-daily-reroll>换一组</button></header>
+      <p data-daily-context role="status"></p>
+      <ol data-daily-options></ol>
+      <a data-weather-source href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" hidden>天气来源 · Open-Meteo ↗</a>
+    </article>
+  </template>
+
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aurora · 产品说明计划书</title>
+  <style>
+    :root { color-scheme: light; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #25243c; background: #ece8f0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .sheet { position: relative; width: 210mm; height: 297mm; margin: 18px auto; padding: 15mm 18mm 15mm; background: white; }
+    .banner { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #ded5eb; padding-bottom: 3.1mm; color: #5b4e74; font-size: 8.7pt; }
+    .brand { display: inline-flex; align-items: center; gap: 7px; color: #30264e; font: 19pt Georgia, serif; letter-spacing: -.03em; }
+    .brand::before { content: ''; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 26% 20%, #fbeac0, #c99fda 43%, #634a9e 88%); }
+    .hero { margin: 5.5mm 0 0; padding: 5.8mm 7mm; border-radius: 4mm; background: linear-gradient(114deg, #efe5f9, #fbf1ed 92%); }
+    .caption { margin: 0 0 1mm; color: #5b437f; font-size: 9pt; font-weight: 650; letter-spacing: .1em; }
+    h1, h2, h3, p { margin-block-start: 0; }
+    h1 { margin-bottom: 1.6mm; font-size: 29pt; letter-spacing: -.06em; line-height: 1.19; }
+    h2 { margin-bottom: 1.9mm; color: #382955; font-size: 14pt; line-height: 1.3; }
+    h3 { margin: 0 0 .6mm; color: #49386a; font-size: 10.2pt; line-height: 1.35; }
+    p, li { font-size: 10.5pt; line-height: 1.62; }
+    p { margin-bottom: 0; }
+    section { margin-top: 5.7mm; }
+    .steps { list-style: none; padding: 0; margin: 0; border-top: 1px solid #e7dfef; }
+    .steps li { display: grid; grid-template-columns: 6mm 24mm 1fr; gap: 3mm; align-items: baseline; padding: 2mm 0; border-bottom: 1px solid #e7dfef; }
+    .step-no { width: 5mm; height: 5mm; border-radius: 50%; color: #624886; background: #f0e8f7; text-align: center; font: bold 9pt/5mm Georgia, serif; }
+    .steps strong { color: #3b2d54; font-size: 9.8pt; white-space: nowrap; }
+    .plan { margin-top: 2.3mm; padding: 2.1mm 3.5mm; border-radius: 2mm; background: #f5effa; }
+    .plan strong { color: #553d81; margin-right: 2mm; font-size: 9pt; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; margin-top: 2.2mm; }
+    .split article { padding: 2.4mm 3.2mm; border: 1px solid #e7dfef; border-radius: 2mm; }
+    .split p { font-size: 9.5pt; }
+    .foot { position: absolute; left: 18mm; right: 18mm; bottom: 11.5mm; border-top: 1px solid #ded5eb; padding-top: 2.2mm; display: flex; justify-content: space-between; font-size: 8pt; color: #675a7a; }
+    .page-title { margin: 7mm 0 0; font-size: 24pt; }
+    .scenario { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: start; gap: 5mm; }
+    .product-photo { margin: 0; min-width: 0; }
+    .product-photo img { display: block; width: 100%; height: auto; border-radius: 2mm; }
+    .product-photo figcaption { margin-top: 1.2mm; color: #5b4e74; font-size: 8.7pt; line-height: 1.45; }
+    .product-photo figcaption strong { color: #382955; }
+    .gallery-intro { margin-top: 2mm; }
+    .mode-guide { display: grid; grid-template-columns: max-content 1fr; gap: 1mm 3mm; margin: 2.5mm 0 0; font-size: 9.4pt; line-height: 1.5; }
+    .mode-guide dt { color: #49386a; font-weight: 700; }
+    .mode-guide dd { margin: 0; }
+    .desktop-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4.5mm; margin-top: 4.5mm; }
+    .desktop-gallery img { height: 42mm; object-fit: contain; background: #f3eff7; }
+    .desktop-gallery .desktop-chat { grid-column: 1 / -1; }
+    .desktop-gallery .desktop-chat img { height: 51mm; }
+    .easter-eggs { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 4mm; margin-top: 5mm; }
+    .easter-eggs p { font-size: 9.2pt; }
+    .stack { margin: 0; padding: 0; list-style: none; }
+    .stack li { padding-left: 3.4mm; border-left: 1px solid #d7c7e9; margin-top: 2.3mm; }
+    .stack strong { color: #49386a; }
+    .sources { margin: 1.3mm 0 0; padding: 0; list-style: none; }
+    .sources li { font-size: 8.4pt; line-height: 1.5; }
+    a { color: #5d438b; text-underline-offset: 2px; }
+    @page { size: A4; margin: 0; }
+    @media print {
+      :root { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .sheet { margin: 0; break-after: page; }
+      .sheet:last-child { break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <article class="sheet">
+    <header class="banner"><span class="brand">Aurora</span><span>知乎黑客松 S3 · 湾区共创季 / AI × 陪伴与交互</span></header>
+    <div class="hero">
+      <p class="caption">产品说明计划书</p>
+      <h1>陪大学生聊聊学习与生活</h1>
+      <p>Aurora 是由大学生团队「知四就是力量」开发的 AI 伙伴，专注大学生心理健康与日常陪伴。刘看山和团云以 PYD 5C 为框架，陪大学生聊学业压力、社交适应和日常心情，也能在 Mac 桌面陪伴学习和休息。</p>
+    </div>
+
+    <section>
+      <h2>从哪里开始体验</h2>
+      <div class="scenario">
+        <p>你可以从小组报告、测验受挫和第一次参加社团活动中选一段校园情景演示，结束后带着故事继续聊。也可以从首页选择「自由聊天」，直接聊你自己的学习和生活。</p>
+        <figure class="product-photo">
+          <img src="demo/assets/guide/story-choices.jpg" alt="《成绩出来了》的实际故事画面，用户可选一句话继续和看山聊天" width="1120" height="545">
+          <figcaption>《成绩出来了》的故事选择界面</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>评委体验路径</h2>
+      <ol class="steps">
+        <li><span class="step-no">1</span><strong>选故事和伙伴</strong><span>从三个校园场景中挑一个，请刘看山或团云陪你走进故事。</span></li>
+        <li><span class="step-no">2</span><strong>做一个选择</strong><span>选一句想说的话，看伙伴怎样回应。结尾留下草稿、便签或开场白，并回顾 5C。</span></li>
+        <li><span class="step-no">3</span><strong>接着自由聊</strong><span>带着故事继续聊，或从首页直接开聊。想好下一步时，可以把原话记下来。</span></li>
+        <li><span class="step-no">4</span><strong>带到桌面</strong><span>在试衣间换搭配和窗景。右键桌宠可切换学习模式、陪伴模式或聊天模式。</span></li>
+      </ol>
+      <p class="plan"><strong>下一步示例</strong>今晚 · 花 10 分钟列出三个关键词</p>
+    </section>
+
+    <section>
+      <h2>从 PYD 5C 到对话</h2>
+      <p>积极青年发展（PYD）的 5C 包括能力（Competence）、信心（Confidence）、联结（Connection）、品格（Character）和关怀（Caring）。每段校园故事让学生通过选择体验这五个方向。自由聊天会根据学生说的事回应。</p>
+      <div class="split">
+        <article><h3>能力 · 找回已有的办法</h3><p>把学生已经说出的做法复述清楚，再邀请学生挑一个够小的动作。</p></article>
+        <article><h3>联结 · 让求助容易开始</h3><p>当学生提到队友的帮助时，可以先确认提纲或一起选一个能用的例子。</p></article>
+      </div>
+    </section>
+    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>1 / 3</span></footer>
+  </article>
+
+  <article class="sheet">
+    <header class="banner"><span class="brand">Aurora</span><span>知乎黑客松 S3 · 湾区共创季 / AI × 陪伴与交互</span></header>
+    <h1 class="page-title">技术实现与社区应用</h1>
+
+    <section>
+      <h2>模型在对话中做什么</h2>
+      <ul class="stack">
+        <li><strong>对话。</strong>故事使用编写好的分支。网页和桌宠的自由聊天按 PYD 5C 回应用户的感受，帮助用户看见已有的资源、选择自己的下一步。聊天服务暂时连不上时，页面保留草稿。</li>
+        <li><strong>日常小问答。</strong>用随机卡片推荐餐食，并结合体感温度与降雨概率给出穿搭建议。</li>
+        <li><strong>网页与桌宠。</strong>网页提供试衣间和互动体验。原生 AppKit 桌宠支持点击、拖动和右键菜单，可以同步服装和窗景。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>和知乎社区怎么连接</h2>
+      <p>写小组报告和向队友求助，是可以在知乎查找亲历经验的具体问题。下一步卡片显示预设搜索词，例如「大学 小组报告 写作 开头 提纲」。评委可用它打开知乎搜索。</p>
+      <p style="margin-top: 1.6mm">后续可接入官方知乎搜索能力，展示与所选行动相关的回答、作者和来源，并检验读完一条经验后，学生能否更清楚地描述自己的下一步。</p>
+    </section>
+
+    <section>
+      <h2>数据与隐私</h2>
+      <p>校园故事为虚构情境。使用外部 AI 服务时，自由聊天的消息、近期对话和用户选择带入的故事背景会发送给该服务，用来生成回复。刷新网页会清除页面中的会话和问卷作答。知乎入口只传预设搜索词。</p>
+    </section>
+
+    <section>
+      <h2>本地验收</h2>
+      <p>本地验收覆盖校园故事、自由聊天、互动和 Mac 桌宠。问卷页提供 PYD-VSF 和生活满意度量表（SWLS）的作答与计分，以及 DASS-21 的原题预览与专业计分资料。作答仅保留在当前页面。心理效果需要另行评估。</p>
+    </section>
+
+    <section>
+      <h2>资料来源</h2>
+      <p>Aurora 采用 PYD 5C 对话框架。刘看山形象来自知乎赛事素材，穿搭天气来自 Open-Meteo。使用 Codex 辅助实现与本地验证。</p>
+      <ul class="sources">
+        <li>理论来源 <a href="https://journals.sagepub.com/doi/abs/10.1177/0272431604272461">Lerner et al. (2005)，4-H Study of Positive Youth Development</a></li>
+        <li>量表来源 <a href="https://zxws.cbpt.cnki.net/portal/journal/portal/client/paper/4c276886d3ad184cff59626f394661ac">黄柳玥等（2022），《中国心理卫生杂志》36(5)，445–450</a></li>
+        <li><a href="https://eddiener.com/satisfaction-with-life-scale-swls/">SWLS 官方量表与译本</a> · <a href="https://www.psy.unsw.edu.au/dass/">UNSW 的 DASS 量表资料</a></li>
+      </ul>
+    </section>
+    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>2 / 3</span></footer>
+  </article>
+
+  <article class="sheet">
+    <header class="banner"><span class="brand">Aurora</span><span>知乎黑客松 S3 · 湾区共创季 / AI × 陪伴与交互</span></header>
+    <h1 class="page-title">Mac 桌宠的三种模式</h1>
+    <p class="gallery-intro">右键点击桌宠即可切换模式。</p>
+    <dl class="mode-guide">
+      <dt>学习模式</dt>
+      <dd>伙伴的视线跟随鼠标。开启 macOS 输入监控后，它会跟着你的按键敲键盘。</dd>
+      <dt>陪伴模式</dt>
+      <dd>点饭碗查看餐食推荐，点衣服查看当地天气和穿搭建议。右键「休息提醒」可选 25、50 或 90 分钟，或关闭。提醒弹出后可延后 10 分钟。</dd>
+      <dt>聊天模式</dt>
+      <dd>点伙伴显示嘴边输入框，和它按 PYD 5C 聊学业压力、社交和日常。回复以气泡出现。</dd>
+    </dl>
+    <div class="desktop-gallery">
+      <figure class="product-photo">
+        <img src="demo/assets/guide/desktop-work.png" alt="穿雨衣的刘看山在雨天窗边敲键盘" width="618" height="591">
+        <figcaption><strong>一起学习</strong> 刘看山跟着你的按键敲键盘。</figcaption>
+      </figure>
+      <figure class="product-photo">
+        <img src="demo/assets/guide/desktop-music.png" alt="穿中秋披肩的团云在日落窗边戴耳机" width="618" height="591">
+        <figcaption><strong>学习间隙听歌</strong> 暂停打字一会儿，团云会戴上耳机。</figcaption>
+      </figure>
+      <figure class="product-photo">
+        <img src="demo/assets/guide/desktop-rest.png" alt="穿中秋披肩的团云在夜晚窗边趴着睡觉" width="618" height="591">
+        <figcaption><strong>打个盹</strong> 空闲久一点，团云会睡着，点一下即可叫醒。</figcaption>
+      </figure>
+      <figure class="product-photo">
+        <img src="demo/assets/guide/desktop-companion.png" alt="穿鹅黄雨衣的团云站在雨天窗边" width="618" height="591">
+        <figcaption><strong>雨天陪伴</strong> 窗景切到雨天时，团云会自动换上雨衣。</figcaption>
+      </figure>
+      <figure class="product-photo desktop-chat">
+        <img src="demo/assets/guide/desktop-chat.png" alt="刘看山旁边有一条输入框和一条回复气泡" width="1326" height="636">
+        <figcaption><strong>桌面聊天</strong> 从刘看山旁边的输入框发送消息，收到回复时会弹出气泡。</figcaption>
+      </figure>
+    </div>
+    <div class="easter-eggs">
+      <div>
+        <h3>桌宠彩蛋</h3>
+        <p>学习模式里，打字太快，伙伴会鼓着脸抗议。鼠标绕着它打转，伙伴会晕得眼冒小星星。</p>
+        <p><strong>还有更多彩蛋等你去发掘。</strong></p>
+      </div>
+      <figure class="product-photo">
+        <img src="demo/assets/guide/desktop-easter-eggs.png" alt="刘看山鼓脸抗议、团云眼冒星星的剪影" width="1032" height="378">
+      </figure>
+    </div>
+    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>3 / 3</span></footer>
+  </article>
+</body>
+</html>

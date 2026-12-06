@@ -1,0 +1,16 @@
+.DS_Store
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+/build/
+/desktop/build/
+/zhihu-oauth-demo/
+/kanshan_material.zip
+/aurora-team-watercolor-penguin-315x175.png
+/aurora-zhihu-cover-preview.png
+/aurora-zhihu-cover-v2.png
