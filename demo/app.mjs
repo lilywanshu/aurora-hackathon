@@ -9,9 +9,11 @@ import { mountReflection } from './reflection.mjs';
 import { zhihuTopics, zhihuTopicFor } from './zhihu-topics.mjs';
 import { mountZhihuAccount } from './zhihu-account.mjs';
 import { historyRequest, mountChatHistory } from './chat-history.mjs';
+import { mountDesktopLink } from './desktop-link.mjs';
 
 mountWardrobe(status);
 mountReflection();
+mountDesktopLink();
 const accountStatus = mountZhihuAccount();
 
 const elements = Object.fromEntries([

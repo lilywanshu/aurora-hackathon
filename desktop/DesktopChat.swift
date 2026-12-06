@@ -143,10 +143,31 @@ final class DesktopChat: NSObject, NSTextFieldDelegate {
         let messages: [Message]
         let intent: String
         let companion: String
+        let conversation: ConversationTurn?
+        let startTurnId: String?
+    }
+
+    private struct Conversation: Decodable {
+        let id: String
+        let revision: Int
+    }
+
+    private struct ConversationTurn: Encodable {
+        let id: String
+        let revision: Int
+        let turnId: String
+    }
+
+    private struct Retry: Equatable {
+        let text: String
+        let intent: Intent
+        let companion: DesktopLook.Companion
+        let turnId: String
     }
 
     private struct Reply: Decodable {
         let text: String
+        let conversation: Conversation?
     }
 
     private let base: URL
@@ -171,6 +192,11 @@ final class DesktopChat: NSObject, NSTextFieldDelegate {
     private var pending: Message?
     private var request: Task<Void, Never>?
     private var sendFailed = false
+    private lazy var desktopKey = DesktopAccount.savedKey()
+    private var pairing: DesktopAccount.Pairing?
+    private var connection: Task<Void, Never>?
+    private var savedChat: Conversation?
+    private var retry: Retry?
     private var companion: DesktopLook.Companion = .kanshan
     var onThinking: (() -> Void)?
     var onFacing: ((Bool) -> Void)?
@@ -346,10 +372,121 @@ final class DesktopChat: NSObject, NSTextFieldDelegate {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        let close = NSMenuItem(title: "收起聊天", action: #selector(dismiss), keyEquivalent: "")
-        close.target = self
-        menu.addItem(close)
+        addMenuItem("新聊天", action: #selector(startNewChat), to: menu, enabled: !thinking && connection == nil)
+        if pairing != nil {
+            addMenuItem("查看连接码…", action: #selector(showPairingCode), to: menu)
+        } else if desktopKey != nil {
+            addMenuItem("在网页查看聊天记录", action: #selector(openChatHistory), to: menu)
+            addMenuItem("断开知乎账号", action: #selector(disconnect), to: menu, enabled: !thinking && connection == nil)
+        } else {
+            addMenuItem("连接知乎账号…", action: #selector(connect), to: menu, enabled: !thinking && connection == nil)
+        }
+        menu.addItem(.separator())
+        addMenuItem("收起聊天", action: #selector(dismiss), to: menu)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: modeButton.bounds.maxY + 4), in: modeButton)
+    }
+
+    private func addMenuItem(_ title: String, action: Selector, to menu: NSMenu, enabled: Bool = true) {
+        menu.autoenablesItems = false
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = self
+        item.isEnabled = enabled
+        menu.addItem(item)
+    }
+
+    @objc private func startNewChat() {
+        history.removeAll()
+        savedChat = nil
+        retry = nil
+        visibleReply = nil
+        sendFailed = false
+        updateControls()
+        followPet()
+    }
+
+    private func showNotice(_ text: String) {
+        visibleReply = text
+        replyText.string = text
+        replyText.scrollRangeToVisible(NSRange(location: 0, length: 0))
+        followPet()
+    }
+
+    @objc private func openChatHistory() {
+        NSWorkspace.shared.open(DesktopAccount.page("chat"))
+    }
+
+    private func openPairing(_ pairing: DesktopAccount.Pairing) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "桌宠连接码  \(pairing.code)"
+        alert.informativeText = "打开 Aurora 网页，用知乎账号登录并输入这组连接码。之后，桌宠的新聊天会出现在网页聊天记录里。"
+        alert.addButton(withTitle: "打开网页")
+        alert.addButton(withTitle: "取消")
+        guard alert.runModal() == .alertFirstButtonReturn else { return false }
+        return NSWorkspace.shared.open(DesktopAccount.page("desktop-link/" + pairing.id))
+    }
+
+    @objc private func showPairingCode() {
+        if let pairing { _ = openPairing(pairing) }
+    }
+
+    @objc private func connect() {
+        guard connection == nil, !thinking else { return }
+        connection = Task { [weak self] in
+            guard let self else { return }
+            defer { pairing = nil; connection = nil; updateControls() }
+            do {
+                let started = try await DesktopAccount.start()
+                pairing = started
+                let deadline = Date.now.addingTimeInterval(TimeInterval(started.expiresIn))
+                guard openPairing(started) else { return }
+                showNotice("正在等待网页确认，可从聊天菜单重新查看连接码。")
+                while Date.now < deadline {
+                    try await Task.sleep(for: .seconds(3))
+                    do {
+                        if try await DesktopAccount.isLinked(started.key) {
+                            do { try DesktopAccount.saveKey(started.key) }
+                            catch {
+                                try? await DesktopAccount.unlink(started.key)
+                                throw error
+                            }
+                            desktopKey = started.key
+                            startNewChat()
+                            showNotice("知乎账号已连接。接下来发送的聊天会自动保存。")
+                            return
+                        }
+                    } catch DesktopAccount.ConnectionError.keychain {
+                        showNotice("无法将连接保存到钥匙串，请重新连接。")
+                        return
+                    } catch {
+                        try Task.checkCancellation()
+                    }
+                }
+                showNotice("连接码已过期，请从菜单重新连接。")
+            } catch is CancellationError {
+                return
+            } catch {
+                showNotice("暂时无法连接知乎账号，请稍后重试。")
+            }
+        }
+        updateControls()
+    }
+
+    @objc private func disconnect() {
+        guard let key = desktopKey, connection == nil, !thinking else { return }
+        connection = Task { [weak self] in
+            guard let self else { return }
+            defer { connection = nil; updateControls() }
+            do {
+                try await DesktopAccount.unlink(key)
+                DesktopAccount.clearKey()
+                desktopKey = nil
+                startNewChat()
+                showNotice("已断开知乎账号。")
+            } catch {
+                showNotice("暂时无法断开连接，请稍后重试。")
+            }
+        }
+        updateControls()
     }
 
     @objc private func selectIntent(_ item: NSMenuItem) {
@@ -382,7 +519,7 @@ final class DesktopChat: NSObject, NSTextFieldDelegate {
         input.placeholderString = thinking ? "\(nickname)在想…" : "和\(nickname)说句话…"
         input.toolTip = tooLong ? "每条消息最多 360 字。" : "请用虚构的大学生活情节体验。"
         input.setAccessibilityHelp(input.toolTip)
-        sendButton.isEnabled = !thinking && !draft.isEmpty && !tooLong
+        sendButton.isEnabled = !thinking && connection == nil && !draft.isEmpty && !tooLong
         sendButton.toolTip = sendFailed ? "暂时连不上\(nickname)，点这里重试。" : "发送"
         setIcon(sendFailed ? "arrow.clockwise" : "arrow.up.circle.fill", on: sendButton,
                 label: sendFailed ? "重试发送" : "发送")
@@ -390,10 +527,29 @@ final class DesktopChat: NSObject, NSTextFieldDelegate {
     }
 
     @objc private func send() {
-        guard !thinking, !draft.isEmpty, draft.utf16.count <= 360 else { return }
+        guard !thinking, connection == nil, !draft.isEmpty, draft.utf16.count <= 360 else { return }
         let message = Message(role: "user", content: draft)
-        let payload = Prompt(messages: Array(history.suffix(8)) + [message], intent: intent.key,
-                             companion: companion.rawValue)
+        let key = desktopKey
+        var turnId: String?
+        if key != nil {
+            if let previous = retry, previous.text == message.content,
+               previous.intent == intent, previous.companion == companion {
+                turnId = previous.turnId
+            } else {
+                let id = UUID().uuidString.lowercased()
+                retry = Retry(text: message.content, intent: intent, companion: companion, turnId: id)
+                turnId = id
+            }
+        }
+        let ticket: ConversationTurn?
+        if let savedChat, let turnId {
+            ticket = ConversationTurn(id: savedChat.id, revision: savedChat.revision, turnId: turnId)
+        } else {
+            ticket = nil
+        }
+        let payload = Prompt(messages: (key == nil ? Array(history.suffix(8)) : []) + [message],
+                             intent: intent.key, companion: companion.rawValue, conversation: ticket,
+                             startTurnId: ticket == nil ? turnId : nil)
         pending = message
         visibleReply = nil
         sendFailed = false
@@ -405,19 +561,24 @@ final class DesktopChat: NSObject, NSTextFieldDelegate {
             guard let self else { return }
             // Play through the moment when the laptop opens, even after a fast response.
             async let opening: Void = Self.playLaptopOpening()
-            let reply = await fetch(payload)
+            let (reply, status) = await fetch(payload, key: key)
             await opening
             guard !Task.isCancelled else { return }
             pending = nil
             request = nil
             if let reply {
-                history += [message, Message(role: "assistant", content: reply)]
-                visibleReply = reply
-                replyText.string = reply
-                replyText.scrollRangeToVisible(NSRange(location: 0, length: 0))
+                if let conversation = reply.conversation { savedChat = conversation }
+                else { history += [message, Message(role: "assistant", content: reply.text)] }
+                retry = nil
+                showNotice(reply.text)
             } else {
                 input.stringValue = message.content
                 sendFailed = true
+                if status == 401, key != nil {
+                    showNotice("知乎连接已失效。请从聊天菜单断开后重新连接，再发送这条消息。")
+                } else if status == 409, key != nil {
+                    showNotice("这段聊天已在网页更新。可以从聊天菜单新开一段，再发送这条消息。")
+                }
             }
             updateControls()
             followPet()
@@ -440,16 +601,28 @@ final class DesktopChat: NSObject, NSTextFieldDelegate {
         onThinking?()
     }
 
-    private func fetch(_ prompt: Prompt) async -> String? {
-        var call = URLRequest(url: base.appending(path: "api/chat"), cachePolicy: .reloadIgnoringLocalCacheData,
-                              timeoutInterval: 30)
-        call.httpMethod = "POST"
-        call.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        call.httpBody = try? JSONEncoder().encode(prompt)
-        guard let (data, response) = try? await URLSession.shared.data(for: call),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let reply = try? JSONDecoder().decode(Reply.self, from: data),
-              !reply.text.isEmpty else { return nil }
-        return reply.text
+    private func fetch(_ prompt: Prompt, key: String?) async -> (Reply?, Int?) {
+        guard let body = try? JSONEncoder().encode(prompt) else { return (nil, nil) }
+        let result: (Data, Int)
+        do {
+            if let key {
+                result = try await DesktopAccount.send(body, using: key)
+            } else {
+                var call = URLRequest(url: base.appending(path: "api/chat"), cachePolicy: .reloadIgnoringLocalCacheData,
+                                      timeoutInterval: 30)
+                call.httpMethod = "POST"
+                call.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                call.httpBody = body
+                let (data, response) = try await URLSession.shared.data(for: call)
+                guard let http = response as? HTTPURLResponse else { return (nil, nil) }
+                result = (data, http.statusCode)
+            }
+        } catch {
+            return (nil, nil)
+        }
+        let (data, status) = result
+        guard status == 200, let reply = try? JSONDecoder().decode(Reply.self, from: data),
+              !reply.text.isEmpty, key == nil || reply.conversation != nil else { return (nil, status) }
+        return (reply, status)
     }
 }

@@ -9,7 +9,7 @@ mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 /usr/bin/xcrun swiftc -O -parse-as-library -target "$architecture-apple-macosx13.0" \
   "$desktop_dir/main.swift" "$desktop_dir/PetMotion.swift" "$desktop_dir/WorkPet.swift" \
   "$desktop_dir/WorkKeyboard.swift" "$desktop_dir/KanshanWorkCostume.swift" \
-  "$desktop_dir/DesktopChat.swift" "$desktop_dir/CompanionTools.swift" \
+  "$desktop_dir/DesktopChat.swift" "$desktop_dir/DesktopAccount.swift" "$desktop_dir/CompanionTools.swift" \
   "$desktop_dir/CompanionShortcutArt.swift" "$desktop_dir/DesktopWardrobe.swift" "$desktop_dir/CloudPet.swift" \
   -o "$bundle/Contents/MacOS/AuroraBuddy"
 cp "$desktop_dir/Info.plist" "$bundle/Contents/Info.plist"

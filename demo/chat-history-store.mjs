@@ -5,12 +5,12 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { HistoryError } from './chat-history-api.mjs';
 
-function accountKey(account) {
+export function accountKey(account) {
   return createHash('sha256').update('aurora-chat-history\0' + account).digest('hex');
 }
 
-function publicConversation({ id, title, revision, updatedAt }) {
-  return { id, title, revision, updatedAt };
+function publicConversation({ id, title, revision, updatedAt, origin }) {
+  return { id, title, revision, updatedAt, origin };
 }
 
 function publicTurn(row) {
@@ -22,7 +22,8 @@ function publicTurn(row) {
 }
 
 function autoTitle(text) {
-  const characters = [...text.replace(/\s+/g, ' ').trim()];
+  const title = text.split(/\r?\n/).find((line) => line.trim())?.trim() ?? text.trim();
+  const characters = [...title.replace(/\s+/g, ' ')];
   return characters.slice(0, 28).join('') + (characters.length > 28 ? '…' : '');
 }
 
@@ -41,6 +42,7 @@ export function createChatHistory(path) {
       title TEXT,
       revision INTEGER NOT NULL DEFAULT 0,
       story TEXT,
+      origin TEXT NOT NULL DEFAULT 'web',
       updatedAt INTEGER NOT NULL
     ) STRICT;
     CREATE INDEX IF NOT EXISTS conversations_owner_last
@@ -57,16 +59,30 @@ export function createChatHistory(path) {
       PRIMARY KEY (conversation, sequence),
       UNIQUE (conversation, id)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS desktop_links (
+      keyHash TEXT PRIMARY KEY NOT NULL,
+      owner TEXT NOT NULL,
+      expiresAt INTEGER NOT NULL
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS desktop_links_expiry ON desktop_links(expiresAt);
     CREATE INDEX IF NOT EXISTS chat_turns_first_id ON chat_turns(id) WHERE sequence = 1;
   `);
 
+  if (!db.prepare('PRAGMA table_info(conversations)').all().some(({ name }) => name === 'origin')) {
+    db.exec("ALTER TABLE conversations ADD COLUMN origin TEXT NOT NULL DEFAULT 'web'");
+  }
+  const addDevice = db.prepare('INSERT INTO desktop_links (keyHash, owner, expiresAt) VALUES (?, ?, ?)');
+  const linkedDevice = db.prepare('SELECT owner FROM desktop_links WHERE keyHash = ? AND expiresAt > ?');
+  const removeDevice = db.prepare('DELETE FROM desktop_links WHERE keyHash = ?');
+  const removeExpiredDevices = db.prepare('DELETE FROM desktop_links WHERE expiresAt <= ?');
+
   const get = db.prepare('SELECT * FROM conversations WHERE owner = ? AND id = ?');
   const list = db.prepare(`
-    SELECT id, title, revision, updatedAt FROM conversations
+    SELECT id, title, revision, updatedAt, origin FROM conversations
     WHERE owner = ? AND (updatedAt, id) < (?, ?)
     ORDER BY updatedAt DESC, id DESC LIMIT 21
   `);
-  const insert = db.prepare('INSERT INTO conversations (id, owner, story, updatedAt) VALUES (?, ?, ?, ?)');
+  const insert = db.prepare('INSERT INTO conversations (id, owner, story, updatedAt, origin) VALUES (?, ?, ?, ?, ?)');
   const rename = db.prepare('UPDATE conversations SET title = ? WHERE owner = ? AND id = ?');
   const getTurns = db.prepare(`
     SELECT * FROM chat_turns WHERE conversation = ? AND sequence < ?
@@ -78,7 +94,7 @@ export function createChatHistory(path) {
   `);
   const findStarted = db.prepare(`
     SELECT c.* FROM chat_turns t JOIN conversations c ON c.id = t.conversation
-    WHERE t.id = ? AND t.sequence = 1 AND c.owner = ?
+    WHERE t.id = ? AND t.sequence = 1 AND c.owner = ? AND c.origin = ?
   `);
   const findTurn = db.prepare('SELECT * FROM chat_turns WHERE conversation = ? AND id = ?');
   const addTurn = db.prepare(`
@@ -96,9 +112,9 @@ export function createChatHistory(path) {
     return row;
   }
 
-  function createConversation(owner, story) {
+  function createConversation(owner, story, origin = 'web') {
     const id = randomUUID();
-    insert.run(id, owner, story ? JSON.stringify(story) : null, Date.now());
+    insert.run(id, owner, story ? JSON.stringify(story) : null, Date.now(), origin);
     return requireConversation(owner, id);
   }
 
@@ -134,9 +150,10 @@ export function createChatHistory(path) {
     return publicConversation(requireConversation(owner, id));
   }
 
-  function resolveTurn(owner, ticket, content, companion) {
-    const conversation = ticket.id ? requireConversation(owner, ticket.id) : findStarted.get(ticket.turnId, owner);
+  function resolveTurn(owner, ticket, content, companion, origin) {
+    const conversation = ticket.id ? requireConversation(owner, ticket.id) : findStarted.get(ticket.turnId, owner, origin);
     if (!conversation) return { previous: null, conversation: null };
+    if (origin === 'desktop' && conversation.origin !== 'desktop') throw new HistoryError(404, 'not-found');
     const previous = findTurn.get(conversation.id, ticket.turnId);
     if (previous) {
       if (previous.content !== content || previous.companion !== companion) throw new HistoryError(409, 'conflict');
@@ -146,26 +163,25 @@ export function createChatHistory(path) {
     return { previous: null, conversation };
   }
 
-  function prepare(account, ticket, content, companion) {
-    const owner = accountKey(account);
-    const { previous, conversation } = resolveTurn(owner, ticket, content, companion);
+  function prepare(owner, ticket, content, companion, origin) {
+    const { previous, conversation } = resolveTurn(owner, ticket, content, companion, origin);
     if (previous) return { savedReply: { ...publicTurn(previous).reply, conversation: { ...publicConversation(conversation), revision: previous.sequence } } };
     const messages = (conversation ? context.all(conversation.id) : []).reverse().flatMap((turn) => [
       { role: 'user', content: turn.content },
       { role: 'assistant', content: turn.reply, companion: turn.companion },
     ]);
-    return { owner, messages };
+    return { messages };
   }
 
-  function save(owner, ticket, content, companion, reply, story) {
+  function save(owner, ticket, content, companion, reply, story, origin) {
     db.exec('BEGIN IMMEDIATE');
     try {
-      const { previous, conversation } = resolveTurn(owner, ticket, content, companion);
+      const { previous, conversation } = resolveTurn(owner, ticket, content, companion, origin);
       if (previous) {
         db.exec('COMMIT');
         return { ...publicTurn(previous).reply, conversation: { ...publicConversation(conversation), revision: previous.sequence } };
       }
-      const { id } = conversation ?? createConversation(owner, story);
+      const { id } = conversation ?? createConversation(owner, story, origin);
       const sequence = ticket.revision + 1;
       const { text, source, ...details } = reply;
       addTurn.run(id, sequence, ticket.turnId, content, text, companion, source, JSON.stringify(details));
@@ -179,5 +195,15 @@ export function createChatHistory(path) {
     }
   }
 
-  return { start, summaries, read, changeTitle, prepare, save, close: () => db.close() };
+  function linkDesktop(keyHash, account, expiresAt) {
+    removeExpiredDevices.run(Date.now());
+    addDevice.run(keyHash, accountKey(account), expiresAt);
+  }
+
+  return {
+    start, summaries, read, changeTitle, prepare, save, linkDesktop,
+    desktopOwner: (keyHash) => linkedDevice.get(keyHash, Date.now())?.owner ?? null,
+    unlinkDesktop: (keyHash) => { removeDevice.run(keyHash); },
+    close: () => db.close(),
+  };
 }

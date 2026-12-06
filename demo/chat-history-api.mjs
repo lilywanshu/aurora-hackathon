@@ -42,7 +42,7 @@ export function historyTicket(ticket, startTurnId) {
 
 const root = '/api/chat-history';
 
-async function readBody(request) {
+export async function readHistoryBody(request) {
   if (!request.headers['content-type']?.startsWith('application/json')) throw new HistoryError(415, 'json-required');
   const chunks = [];
   let length = 0;
@@ -85,7 +85,7 @@ export async function handleChatHistory(request, response, route, store, auth, s
         send(response, 200, store.summaries(account, before));
       }
     } else {
-      const body = await readBody(request);
+      const body = await readHistoryBody(request);
       if (method === 'POST') {
         if (body?.story != null && !completedStory(body.story)) throw new HistoryError(400, 'invalid-story');
         const story = body?.story ? { id: body.story.id, choices: body.story.choices } : null;

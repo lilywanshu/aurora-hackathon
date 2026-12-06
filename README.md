@@ -38,7 +38,7 @@ AURORA_MODEL=qwen3-4b-instruct-2507 node demo/server.mjs
 
 参赛站右上角可发起知乎登录。后端通过 `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` 和 `ZHIHU_OAUTH_REDIRECT_URI` 配置，回调地址须与赛事页面登记值完全一致。浏览器保留应用自己的会话 Cookie，用户公开昵称和头像用于账户菜单。会话保存在单个 Node 服务的内存中。登录回调必须携带此次请求的 `state`。运行 `node --test demo/zhihu-auth.test.mjs` 可验证回调和退出流程。
 
-要启用网页聊天记录，在服务端设置 `AURORA_CHAT_HISTORY_DB` 为可写持久卷中的 SQLite 文件路径，并使用支持 `node:sqlite` 的 Node.js。该文件保存已登录用户的网页聊天，需限制访问权限。运行 `node --test demo/*.test.mjs` 可验证账号隔离、改名和重开后恢复。
+要启用网页聊天记录，在服务端设置 `AURORA_CHAT_HISTORY_DB` 为可写持久卷中的 SQLite 文件路径，并使用支持 `node:sqlite` 的 Node.js。该文件保存账号的聊天记录与桌宠连接，需限制访问权限。运行 `node --test demo/*.test.mjs` 可验证账号隔离、改名和重开后恢复。
 
 ## Mac 桌宠
 
@@ -50,4 +50,4 @@ AURORA_MODEL=qwen3-4b-instruct-2507 node demo/server.mjs
 /bin/sh desktop/build.sh
 ```
 
-生成的 `desktop/build/Aurora Buddy.app` 可直接打开。本地 Demo 运行后，桌宠页也会显示「打开 Mac 桌宠」。拖动伙伴可以改位置，右键可以在学习模式、陪伴模式和聊天模式之间切换，或选择「打开网页版」。桌面聊天在伙伴嘴边显示输入条，收到回复才弹出气泡。发送时伙伴会拿出电脑。对话复用本地 Demo 的接口，草稿与对话保存在桌宠进程内存中。实现参考了 [DesktopPetMac](https://github.com/iappyx/DesktopPetMac) 和 [DeskPet](https://github.com/ikentrock/deskpet) 的透明悬浮窗思路。刘看山图像来自 [知乎 S3 官方素材包](https://zhstatic.zhihu.com/skill/application/beb7-261112/kanshan_material.zip)。
+生成的 `desktop/build/Aurora Buddy.app` 可直接打开。本地 Demo 运行后，桌宠页也会显示「打开 Mac 桌宠」。拖动伙伴可以改位置，右键可以在学习模式、陪伴模式和聊天模式之间切换，或选择「打开网页版」。桌面聊天在伙伴嘴边显示输入条，收到回复才弹出气泡。发送时伙伴会拿出电脑。气泡菜单中的「连接知乎账号」会打开参赛站，输入桌宠显示的连接码后，新聊天会自动保存。网页和桌宠各自开启会话，并在网页的同一份列表里展示，桌宠会话带有「桌宠」标记。系统用首条消息生成标题，用户可在网页改名。桌宠的连接凭据保存在 macOS 钥匙串，有效期为 30 天，可在气泡菜单中断开。未连接时，气泡仍可通过本地 Demo 聊天。实现参考了 [DesktopPetMac](https://github.com/iappyx/DesktopPetMac) 和 [DeskPet](https://github.com/ikentrock/deskpet) 的透明悬浮窗思路。刘看山图像来自 [知乎 S3 官方素材包](https://zhstatic.zhihu.com/skill/application/beb7-261112/kanshan_material.zip)。

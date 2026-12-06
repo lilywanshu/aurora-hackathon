@@ -18,12 +18,14 @@ import { zhihuTopics } from './zhihu-topics.mjs';
 import { searchZhihu, searchZhihuMessage } from './zhihu-search.mjs';
 import { createZhihuAuth } from './zhihu-auth.mjs';
 import { handleChatHistory, historyAccount, historyTicket, HistoryError, sendHistoryError } from './chat-history-api.mjs';
+import { desktopOwner, handleDesktopLink } from './desktop-link-api.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/app.mjs', ['app.mjs', 'text/javascript; charset=utf-8']],
+  ['/desktop-link.mjs', ['desktop-link.mjs', 'text/javascript; charset=utf-8']],
   ['/chat-history.mjs', ['chat-history.mjs', 'text/javascript; charset=utf-8']],
   ['/zhihu-account.mjs', ['zhihu-account.mjs', 'text/javascript; charset=utf-8']],
   ['/scenario.mjs', ['scenario.mjs', 'text/javascript; charset=utf-8']],
@@ -96,7 +98,8 @@ const zhihuAuth = createZhihuAuth({
   callbackUrl: process.env.ZHIHU_OAUTH_REDIRECT_URI,
 });
 const historyPath = process.env.AURORA_CHAT_HISTORY_DB;
-const chatHistory = historyPath ? (await import('./chat-history-store.mjs')).createChatHistory(historyPath) : null;
+const historyStorage = historyPath ? await import('./chat-history-store.mjs') : null;
+const chatHistory = historyStorage?.createChatHistory(historyPath);
 const responses = new Map();
 const openApp = promisify(execFile);
 const desktopApp = fileURLToPath(new URL('../desktop/build/Aurora Buddy.app', import.meta.url));
@@ -239,6 +242,7 @@ async function dailySuggestion(request, kind, previous = [], selectedPlace) {
 export const server = createServer(async (request, response) => {
   const route = request.url?.split('?')[0];
   if (await zhihuAuth.handle(request, response, route)) return;
+  if (await handleDesktopLink(request, response, route, chatHistory, zhihuAuth, send)) return;
   if (await handleChatHistory(request, response, route, chatHistory, zhihuAuth, send)) return;
 
   if (request.method === 'GET' && assets.has(route)) {
@@ -323,13 +327,14 @@ export const server = createServer(async (request, response) => {
     return;
   }
 
-  if (request.method === 'POST' && ['/api/reply', '/api/chat', '/api/pet', '/api/appearance'].includes(route)) {
+  if (request.method === 'POST' && ['/api/reply', '/api/chat', '/api/desktop/chat', '/api/pet', '/api/appearance'].includes(route)) {
     if (!request.headers['content-type']?.startsWith('application/json') || request.headers['sec-fetch-site'] === 'cross-site') {
       send(response, 415, { error: 'Expected same-origin JSON' });
       return;
     }
 
-    const chat = route === '/api/chat';
+    const desktopChat = route === '/api/desktop/chat';
+    const chat = desktopChat || route === '/api/chat';
     try {
       const chunks = [];
       let size = 0;
@@ -386,12 +391,17 @@ export const server = createServer(async (request, response) => {
         const latestMessage = history.at(-1).content;
         let ticket;
         let account;
-        let saved;
-        if (body.conversation != null || body.startTurnId != null) {
+        let owner;
+        const origin = desktopChat ? 'desktop' : 'web';
+        if (desktopChat || body.conversation != null || body.startTurnId != null) {
           try {
-            account = historyAccount(request, zhihuAuth, chatHistory);
+            if (desktopChat) owner = desktopOwner(request, chatHistory);
+            else {
+              account = historyAccount(request, zhihuAuth, chatHistory);
+              owner = historyStorage.accountKey(account);
+            }
             ticket = historyTicket(body.conversation, body.startTurnId);
-            saved = chatHistory.prepare(account, ticket, latestMessage, companion.id);
+            const saved = chatHistory.prepare(owner, ticket, latestMessage, companion.id, origin);
             if (saved.savedReply) {
               send(response, 200, saved.savedReply);
               return;
@@ -408,9 +418,11 @@ export const server = createServer(async (request, response) => {
             return;
           }
           try {
-            if (zhihuAuth.accountFor(request) !== account) throw new HistoryError(401, 'sign-in-required');
+            if (desktopChat) {
+              if (desktopOwner(request, chatHistory) !== owner) throw new HistoryError(401, 'desktop-link-required');
+            } else if (zhihuAuth.accountFor(request) !== account) throw new HistoryError(401, 'sign-in-required');
             const storedStory = story ? { id: body.story.id, choices: body.story.choices } : null;
-            send(response, 200, chatHistory.save(saved.owner, ticket, latestMessage, companion.id, reply, storedStory));
+            send(response, 200, chatHistory.save(owner, ticket, latestMessage, companion.id, reply, storedStory, origin));
           } catch (error) {
             sendHistoryError(response, send, error);
           }

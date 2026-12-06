@@ -549,3 +549,22 @@ a { color: var(--accent); }
 @media (max-width: 760px) {
   .chat-history { max-inline-size: none; }
 }
+
+.history-origin {
+  margin-inline-start: 7px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.desktop-link-page form { margin-block: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.desktop-link-page label { flex-basis: 100%; }
+#desktop-link-code {
+  inline-size: 10ch;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+#desktop-link-status:empty { display: none; }

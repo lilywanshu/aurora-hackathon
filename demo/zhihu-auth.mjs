@@ -194,5 +194,5 @@ export function createZhihuAuth({ appId, appKey, callbackUrl, fetcher = fetch })
     }
     return true;
   }
-  return { handle, sameOrigin, accountFor: (request) => currentSession(request)?.user.id ?? null };
+  return { configured, handle, sameOrigin, accountFor: (request) => currentSession(request)?.user.id ?? null };
 }

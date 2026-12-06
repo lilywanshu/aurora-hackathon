@@ -45,6 +45,12 @@ export function mountChatHistory({ openChat, closeChat, currentStory, canNavigat
       open.setAttribute('aria-current', String(conversation.id === active));
       open.disabled = busy;
       setCopy(open, conversation.title ?? '新聊天', { verbatim: Boolean(conversation.title) });
+      if (conversation.origin === 'desktop') {
+        const origin = document.createElement('span');
+        origin.className = 'history-origin';
+        setCopy(origin, '桌宠');
+        open.append(origin);
+      }
       open.addEventListener('click', () => {
         void run(async (signal) => {
           const entry = await historyRequest('/' + conversation.id, { signal });
@@ -130,9 +136,14 @@ export function mountChatHistory({ openChat, closeChat, currentStory, canNavigat
   function loadList({ append = false } = {}) {
     const cursor = append && next ? '?' + new URLSearchParams({ beforeId: next.id, beforeTime: next.updatedAt }) : '';
     return run(async (signal) => {
+      const existing = new Map(conversations.map((entry) => [entry.id, entry]));
       const page = await historyRequest(cursor, { signal });
       if (signal.aborted) return;
-      conversations = [...new Map([...page.conversations, ...conversations].map((entry) => [entry.id, entry])).values()];
+      const items = new Map(page.conversations.map((entry) => [entry.id, entry]));
+      for (const entry of conversations) {
+        if (append || existing.get(entry.id) !== entry) items.set(entry.id, entry);
+      }
+      conversations = [...items.values()];
       conversations.sort((first, second) => second.updatedAt - first.updatedAt || second.id.localeCompare(first.id));
       next = page.next;
       available = true;
@@ -144,7 +155,7 @@ export function mountChatHistory({ openChat, closeChat, currentStory, canNavigat
     resetAccount(detail.signedIn);
     if (signed) void loadList();
   });
-  window.addEventListener('focus', () => { if (signed && !available) void loadList(); });
+  document.addEventListener('zhihuaccountrefresh', () => { if (signed && !editing && canNavigate()) void loadList(); });
   start.addEventListener('click', () => {
     void run(async (signal) => {
       const story = currentStory();

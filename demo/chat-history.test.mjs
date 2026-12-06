@@ -5,7 +5,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { createChatHistory } from './chat-history-store.mjs';
+import { DatabaseSync } from 'node:sqlite';
+import { accountKey, createChatHistory } from './chat-history-store.mjs';
 
 test('saved chats are private, survive restart, and keep the identity of each companion', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'aurora-test-'));
@@ -144,4 +145,93 @@ test('saved chats are private, survive restart, and keep the identity of each co
   assert.equal(list[0].revision, 2);
   assert.equal((await startAutomatically(bob, '重复的编号')).status, 409);
 
+
+  const connect = '/api/desktop/link';
+  const desktopRoute = '/api/desktop/chat';
+  const startDevice = await request(connect, { method: 'POST' });
+  assert.equal(startDevice.status, 201);
+  const pair = await startDevice.json();
+  const native = { Authorization: 'Bearer ' + pair.key, 'Content-Type': 'application/json' };
+  const confirm = (headers, code) => request(connect + '/confirm', {
+    method: 'POST', headers, body: JSON.stringify({ id: pair.id, code }),
+  });
+  const desktopStartId = randomUUID();
+  const desktopPrompt = JSON.stringify({
+    messages: [{ role: 'user', content: '想练习社团开场。\n我也想聊下节课。' }],
+    companion: 'cloud', intent: 'listen', startTurnId: desktopStartId,
+  });
+  assert.equal((await request(connect, { headers: native })).status, 401);
+  assert.equal((await request(desktopRoute, { method: 'POST', headers: native, body: desktopPrompt })).status, 401);
+  assert.equal((await confirm({}, pair.code)).status, 401);
+  assert.equal((await confirm({ ...alice, Origin: 'https://other.test' }, pair.code)).status, 403);
+  assert.equal((await confirm(alice, pair.code === '00000000' ? '00000001' : '00000000')).status, 400);
+  assert.equal((await confirm(alice, pair.code)).status, 200);
+  assert.equal((await confirm(bob, pair.code)).status, 410);
+  assert.equal((await request(connect, { headers: native })).status, 200);
+  assert.equal((await request(root, { headers: native })).status, 401);
+
+  const desktopResult = await request(desktopRoute, { method: 'POST', headers: native, body: desktopPrompt });
+  assert.equal(desktopResult.status, 200);
+  const desktopConversation = (await desktopResult.json()).conversation;
+  assert.equal(desktopConversation.title, '想练习社团开场。');
+  assert.equal(desktopConversation.origin, 'desktop');
+  assert.notEqual(desktopConversation.id, conversation.id);
+  const repeatedDesktop = await request(desktopRoute, { method: 'POST', headers: native, body: desktopPrompt });
+  assert.deepEqual((await repeatedDesktop.json()).conversation, desktopConversation);
+
+  const currentItems = (await (await request(root, { headers: alice })).json()).conversations;
+  assert.equal(currentItems.length, 2);
+  assert.equal(currentItems.find((item) => item.id === conversation.id).origin, 'web');
+  assert.ok(currentItems.some((item) => item.id === desktopConversation.id && item.origin === 'desktop'));
+  const desktopPath = root + '/' + desktopConversation.id;
+  assert.equal((await request(desktopPath, { headers: alice })).status, 200);
+  assert.equal((await request(desktopPath, { headers: bob })).status, 404);
+
+  function continueFromDesktop(id, revision) {
+    const body = JSON.stringify({
+      messages: [{ role: 'user', content: '再练习一句' }], companion: 'kanshan',
+      conversation: { id, revision, turnId: randomUUID() },
+    });
+    return request(desktopRoute, { method: 'POST', headers: native, body });
+  }
+  assert.equal((await continueFromDesktop(conversation.id, 3)).status, 404);
+  const nextDeviceTurn = await continueFromDesktop(desktopConversation.id, 1);
+  assert.equal(nextDeviceTurn.status, 200);
+  assert.equal((await nextDeviceTurn.json()).conversation.revision, 2);
+  const deviceRename = await request(desktopPath, { method: 'PATCH', headers: alice, body: '{"title":"开场练习"}' });
+  assert.equal((await deviceRename.json()).conversation.title, '开场练习');
+
+  assert.equal((await request(connect, { method: 'DELETE', headers: native })).status, 200);
+  assert.equal((await request(connect, { headers: native })).status, 401);
+  assert.equal((await continueFromDesktop(desktopConversation.id, 2)).status, 401);
+  assert.equal((await request(desktopPath, { headers: alice })).status, 200);
+
+});
+
+
+test('chat history migration preserves existing web conversations', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'aurora-history-migration-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, 'chat.sqlite3');
+  const db = new DatabaseSync(path);
+  db.exec(`
+    CREATE TABLE conversations (
+      id TEXT PRIMARY KEY NOT NULL, owner TEXT NOT NULL, title TEXT,
+      revision INTEGER NOT NULL DEFAULT 0, story TEXT, updatedAt INTEGER NOT NULL
+    ) STRICT;
+  `);
+  const id = randomUUID();
+  db.prepare('INSERT INTO conversations (id, owner, title, updatedAt) VALUES (?, ?, ?, ?)').run(
+    id, accountKey('fixture-legacy'), '原来的网页聊天', 1,
+  );
+  db.close();
+
+  const migrated = createChatHistory(path);
+  try {
+    assert.deepEqual(migrated.summaries('fixture-legacy').conversations[0], {
+      id, title: '原来的网页聊天', origin: 'web', revision: 0, updatedAt: 1,
+    });
+  } finally {
+    migrated.close();
+  }
 });

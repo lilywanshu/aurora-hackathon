@@ -208,7 +208,7 @@
         <dt>陪伴模式</dt>
         <dd>伙伴会自己打招呼、四处看看，打个盹后也会自己醒来。右键打开「互动」可选动作。点桌宠窗内的饭碗看餐食推荐，点衣服看当地天气和穿搭建议。「休息提醒」可设为 25、50 或 90 分钟，弹出后也可延后 10 分钟。</dd>
         <dt>聊天模式</dt>
-        <dd>点伙伴唤出嘴边的输入框，可以聊学业、人际关系或日常心情。伙伴用 PYD 5C 陪你聊，收到回复时会在身旁弹出气泡。</dd>
+        <dd>点伙伴唤出嘴边的输入框，可以聊学业、人际关系或日常心情。伙伴用 PYD 5C 陪你聊，收到回复时会在身旁弹出气泡。在气泡菜单里连接知乎账号后，可以在网页「聊天记录」里找到桌宠的会话。</dd>
       </dl>
       <div class="guide-desktop-gallery">
         <figure class="guide-shot">
@@ -431,6 +431,21 @@
         </div>
       </form>
     </div>
+  </main>
+
+  <main class="frame guide-page desktop-link-page" data-view="desktop-link" hidden>
+    <section class="guide-hero" aria-labelledby="desktop-link-title">
+      <h1 id="desktop-link-title" tabindex="-1">连接桌宠聊天</h1>
+      <p>连接后，桌宠新发的消息和回复会保存到此知乎账号的聊天记录。</p>
+      <a id="desktop-link-login" class="primary" href="./auth/zhihu/login" hidden>登录知乎后继续</a>
+      <form id="desktop-link-form" hidden>
+        <label for="desktop-link-code">输入桌宠显示的 8 位连接码</label>
+        <input id="desktop-link-code" type="text" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{8}" required>
+        <button type="submit" class="primary">连接这台桌宠</button>
+      </form>
+      <p id="desktop-link-status" role="status">正在检查登录状态…</p>
+      <a href="#chat">打开聊天记录</a>
+    </section>
   </main>
 
   <main class="frame workspace" id="chat-view" data-view="chat" hidden>

@@ -52,6 +52,7 @@ export function mountZhihuAccount() {
     fallback.hidden = Boolean(user.avatar);
     setCopy(fallback, [...user.name][0] ?? '知', { verbatim: true });
     setCopy(name, user.name, { verbatim: true });
+    document.dispatchEvent(new Event('zhihuaccountrefresh'));
   }
 
   logout.addEventListener('click', async () => {
