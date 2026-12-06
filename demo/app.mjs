@@ -2,11 +2,11 @@ import { companionFor } from './companions.mjs';
 import { dailyKind } from './daily.mjs';
 import { activeCompanion, showDaily, status } from './experience.mjs';
 import { mountWardrobe } from './wardrobe.mjs';
-import { setCopy, setCopyAttribute } from './preferences.mjs';
+import { setCopy, setCopyAttribute, translateCopy } from './preferences.mjs';
 import { mountStory } from './story.mjs';
 import { completedStory } from './stories.mjs';
 import { mountReflection } from './reflection.mjs';
-import { zhihuTopics, zhihuTopicFor } from './zhihu-topics.mjs';
+import { zhihuQuestionId, zhihuTopics, zhihuTopicFor } from './zhihu-topics.mjs';
 import { mountZhihuAccount } from './zhihu-account.mjs';
 import { historyRequest, mountChatHistory } from './chat-history.mjs';
 import { mountDesktopLink } from './desktop-link.mjs';
@@ -18,7 +18,8 @@ const accountStatus = mountZhihuAccount();
 
 const elements = Object.fromEntries([
   'mode', 'restart', 'chat-scroll', 'welcome', 'chat-opening', 'example-intro', 'messages', 'pending', 'plan',
-  'plan-title', 'plan-text', 'zhihu', 'topic', 'zhihu-status', 'zhihu-results', 'start', 'actions', 'paused', 'pause',
+  'plan-title', 'plan-text', 'zhihu', 'zhihu-title', 'zhihu-status', 'zhihu-results', 'start', 'actions', 'paused', 'pause',
+  'step-form', 'step-draft', 'step-confirm', 'step-cancel', 'step-confirmed', 'step-edit', 'step-find', 'step-reading',
   'composer', 'draft', 'send', 'chat-error', 'save-step', 'chat-quick', 'chat-story-context', 'chat-story-title', 'chat-story-prompt', 'clear-story-context',
   'chat-zhihu', 'chat-zhihu-hint', 'history-earlier',
   'kanshan', 'kanshan-home', 'kanshan-dock', 'kanshan-art', 'chat-still', 'kanshan-button', 'kanshan-greeting',
@@ -29,7 +30,7 @@ let activeRequest = null;
 let chatEnabled = false;
 let paused = false;
 let dialogue = [];
-let savedLine = null;
+let nextStep = null;
 let kanshanOpen = false;
 let storyContext = null;
 let searchRequest = null;
@@ -62,9 +63,13 @@ function useStoryContext(context) {
   }
 }
 
-mountStory(appendMessage, useStoryContext);
+mountStory(appendMessage, (context) => {
+  useStoryContext(context);
+  showControls();
+});
 elements['clear-story-context'].addEventListener('click', () => {
   useStoryContext(null);
+  showControls();
   (elements.composer.hidden ? elements.start : elements.draft).focus();
 });
 
@@ -137,9 +142,7 @@ function showControls({ focus = false } = {}) {
   elements.draft.readOnly = busy;
   elements.send.disabled = !accountReady || Boolean(activeRequest || historyBusy) || !elements.draft.value.trim();
   elements.start.hidden = chatEnabled;
-  const lastLine = elements.messages.lastElementChild?.classList.contains('aurora') ? dialogue.at(-2)?.content : null;
-  elements['save-step'].hidden = Boolean(activeRequest || paused) || !lastLine || lastLine === savedLine ||
-    !/(?:打算|准备|準備|计划|計[畫劃]|决定|決定|明天|今晚|课后|課後|下节课|下節課|想先|先花|下一步)/.test(lastLine);
+  elements['save-step'].hidden = busy || paused || !elements.plan.hidden || (!storyContext && !dialogue.length);
   elements.paused.hidden = !paused;
   elements.pause.hidden = Boolean(activeRequest) || !dialogue.length;
   setCopy(elements.pause, paused ? '继续对话' : '先暂停');
@@ -150,15 +153,32 @@ function showControls({ focus = false } = {}) {
   }
 }
 
-function showPlan(text, topicId) {
-  const topic = zhihuTopics[topicId];
-  setCopy(elements['plan-text'], text, { verbatim: true });
-  const url = new URL('https://www.zhihu.com/search');
-  url.search = new URLSearchParams({ type: 'content', q: topic });
-  elements.zhihu.href = url.href;
-  setCopy(elements.topic, topic);
-  elements.plan.hidden = false;
-  void loadZhihuResults(topicId);
+function renderStep(editing) {
+  elements.plan.hidden = !editing && !nextStep;
+  elements['step-form'].hidden = !editing;
+  elements['step-confirmed'].hidden = editing || !nextStep;
+}
+
+function updateStepConfirm() {
+  elements['step-confirm'].disabled = !elements['step-draft'].value.trim();
+}
+
+function editStep() {
+  const story = storyContext && completedStory(storyContext);
+  elements['step-draft'].value = nextStep?.text ?? translateCopy(story?.ending ?? '');
+  updateStepConfirm();
+  renderStep(true);
+  showControls();
+  scrollToLatest();
+  elements['step-draft'].focus({ preventScroll: true });
+}
+
+function resetStepReading() {
+  searchRequest?.abort();
+  searchRequest = null;
+  elements['step-reading'].hidden = true;
+  elements['step-find'].hidden = false;
+  elements['zhihu-results'].replaceChildren();
 }
 
 async function loadZhihuResults(topic) {
@@ -187,17 +207,23 @@ async function loadZhihuResults(topic) {
 }
 
 function fillZhihuResults(list, results) {
+  const seen = new Set();
   for (const { title, author, summary, url } of results) {
+    const question = zhihuQuestionId(url);
+    if (!question || seen.has(question)) continue;
+    seen.add(question);
     const item = document.createElement('li');
     const link = document.createElement('a');
     link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    setCopy(link, title, { verbatim: true });
+    setCopy(link, title.replace(/\s*-\s*知乎$/, ''), { verbatim: true });
     const byline = document.createElement('small');
     setCopy(byline, author, { verbatim: true });
     const excerpt = document.createElement('p');
-    setCopy(excerpt, summary, { verbatim: true });
+    const characters = Array.from(summary);
+    const shortSummary = characters.length > 90 ? `${characters.slice(0, 90).join('').trimEnd()}…` : summary;
+    setCopy(excerpt, shortSummary, { verbatim: true });
     item.append(link, byline, excerpt);
     list.append(item);
   }
@@ -346,13 +372,36 @@ elements['chat-zhihu'].addEventListener('click', () => {
   showControls();
 });
 for (const button of quickQuestions) button.addEventListener('click', () => { void chat(button.dataset.chatQuestion); });
-elements['save-step'].addEventListener('click', () => {
-  savedLine = dialogue.at(-2)?.content;
-  if (!savedLine) return;
-  showPlan(savedLine, zhihuTopicFor(savedLine, storyContext?.id));
+elements['save-step'].addEventListener('click', editStep);
+elements['step-edit'].addEventListener('click', editStep);
+elements['step-draft'].addEventListener('input', updateStepConfirm);
+elements['step-cancel'].addEventListener('click', () => {
+  renderStep(false);
   showControls();
-  elements['plan-title'].focus({ preventScroll: true });
+  (nextStep ? elements['step-edit'] : elements['save-step']).focus();
+});
+elements['step-form'].addEventListener('submit', (event) => {
+  event.preventDefault();
+  const text = elements['step-draft'].value.trim();
+  if (!text) return;
+  const topic = zhihuTopicFor(text, storyContext?.id);
+  if (text !== nextStep?.text || topic !== nextStep?.topic) resetStepReading();
+  nextStep = { text, topic };
+  setCopy(elements['plan-text'], text, { verbatim: true });
+  renderStep(false);
+  showControls();
   scrollToLatest();
+  elements['plan-title'].focus({ preventScroll: true });
+});
+elements['step-find'].addEventListener('click', () => {
+  if (!nextStep) return;
+  const url = new URL('https://www.zhihu.com/search');
+  url.search = new URLSearchParams({ type: 'content', q: zhihuTopics[nextStep.topic] });
+  elements.zhihu.href = url.href;
+  elements['step-reading'].hidden = false;
+  elements['step-find'].hidden = true;
+  void loadZhihuResults(nextStep.topic);
+  elements['zhihu-title'].focus();
 });
 
 document.addEventListener('companionchange', () => {
@@ -438,17 +487,18 @@ function resetChat() {
   retryTurn = null;
   activeRequest?.abort();
   activeRequest = null;
-  searchRequest?.abort();
-  searchRequest = null;
+  resetStepReading();
   dialogue = [];
-  savedLine = null;
+  nextStep = null;
+  renderStep(false);
+  elements['step-draft'].value = '';
   searchThisMessage = false;
   kanshanOpen = false;
   paused = false;
   useStoryContext(null);
   elements.draft.value = '';
   elements.messages.replaceChildren();
-  for (const name of ['messages', 'plan', 'actions', 'restart', 'pending', 'chat-error']) elements[name].hidden = true;
+  for (const name of ['messages', 'actions', 'restart', 'pending', 'chat-error']) elements[name].hidden = true;
   elements.welcome.hidden = false;
   scrollToLatest();
 }

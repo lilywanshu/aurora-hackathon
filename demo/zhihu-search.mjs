@@ -1,4 +1,4 @@
-import { zhihuTopics } from './zhihu-topics.mjs';
+import { zhihuQuestionId, zhihuTopics } from './zhihu-topics.mjs';
 
 const accessSecret = process.env.ZHIHU_ACCESS_SECRET?.trim();
 const cache = new Map();
@@ -52,13 +52,13 @@ async function fetchResults(query, signal) {
   const results = new Map();
   for (const item of data.Items) {
     const link = URL.parse(item?.Url ?? '');
-    if (link?.protocol !== 'https:' || link.hostname !== 'www.zhihu.com' || link.username || link.password ||
-      !/^\/question\/\d+(?:\/answer\/\d+)?\/?$/.test(link.pathname) || results.has(link.pathname)) continue;
+    const question = link && zhihuQuestionId(link.href);
+    if (!question || results.has(question)) continue;
     const title = plainText(item.Title);
     const author = plainText(item.AuthorName);
     const summary = plainText(item.ContentText);
     if (!title || !author || !summary) continue;
-    results.set(link.pathname, {
+    results.set(question, {
       title,
       author,
       summary: summary.length > 180 ? `${summary.slice(0, 180)}…` : summary,

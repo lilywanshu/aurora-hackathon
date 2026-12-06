@@ -159,6 +159,10 @@ a { color: var(--accent); }
 .plan { margin: 0 0 17px; padding: 14px 16px; border: 1px solid #ddcdec; border-radius: 14px; background: #faf7fd; }
 .plan h3 { margin: 0 0 5px; color: var(--accent); font-size: var(--text-body); }
 .plan p { margin: 0 0 9px; font-size: var(--text-reading); line-height: 1.55; font-weight: 700; }
+.step-form label { display: block; margin: 7px 0; color: var(--muted); font-size: var(--text-small); }
+.step-form textarea { display: block; width: 100%; min-height: 70px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface); font: inherit; line-height: 1.55; resize: vertical; }
+.step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 9px; }
+.step-actions .primary { width: auto; padding: 7px 12px; border-radius: 8px; font-size: var(--text-control); }
 .community { display: inline-block; font-size: var(--text-control); font-weight: 650; text-underline-offset: 3px; }
 .plan small { display: block; margin-top: 4px; color: var(--muted); font-size: var(--text-caption); }
 .zhihu-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }

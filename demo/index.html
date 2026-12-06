@@ -157,7 +157,7 @@
       <p>第一次参加社团迎新，几组同学已经聊起来了。你想加入，却怕插不上话。在 Aurora，你可以和刘看山或团云先说说这份担心，再练一句能在现场说出口的话。</p>
       <p>Aurora 由大学生团队「知四就是力量」开发，关注大学生心理健康与日常陪伴。你可以从校园情境开始，也可以直接聊自己的学业压力、社交适应和日常心情。</p>
       <a class="primary guide-action" href="#story/track">体验社团迎新 <span aria-hidden="true">→</span></a>
-      <p><a href="#chat">直接进入自由聊天</a></p>
+      <p>故事和自由聊天都可以免登录体验。也可以<a href="#chat">直接进入自由聊天</a>。</p>
     </div>
     <section aria-labelledby="guide-purpose">
       <h2 id="guide-purpose">校园生活里，为什么需要这样的伙伴</h2>
@@ -191,6 +191,10 @@
             </figure>
           </div>
         </li>
+        <li>
+          <strong>写下你愿意试的一步</strong>
+          <p>点击「写下下一步」。如果你带着故事来，卡片会先放入故事结尾的草稿。你可以改好再确认，也可以自行查阅相关的知乎经验。</p>
+        </li>
       </ol>
     </section>
     <section aria-labelledby="guide-pyd">
@@ -220,9 +224,9 @@
         <dt>目前验证到哪里</dt>
         <dd>目前展示的是可操作的参赛原型，已验证故事选择、自由聊天和历史回看等功能。PYD 5C 是交互设计依据，Aurora 对大学生心理健康的长期影响仍需独立研究验证。量表可用于自我回顾，专业解读请咨询合资格人员。</dd>
         <dt>消息如何处理</dt>
-        <dd>自由聊天会把当前消息、近期对话和你选择带入的故事背景发送给外部 AI 服务来生成回复。网页在本条开启「搜知乎」时，也会将本条内容发给知乎检索。请避免输入学号、联系方式、病历或他人的可识别信息。</dd>
+        <dd>自由聊天会把当前消息、近期对话和你选择带入的故事背景发送给外部 AI 服务来生成回复。网页在本条开启「搜知乎」时，也会将本条内容发给知乎检索。「下一步」里的知乎经验按校园主题查找。请避免输入学号、联系方式、病历或他人的可识别信息。</dd>
         <dt>哪些内容会保存</dt>
-        <dd>登录知乎后，网页自由聊天会自动保存。桌宠连接同一账号后，新对话也会出现在网页历史里。未登录的网页对话和问卷作答只保留在当前页面。未连接账号的桌宠聊天只保留在桌宠本次运行中。</dd>
+        <dd>登录知乎后，网页自由聊天会自动保存。桌宠连接同一账号后，新对话也会出现在网页历史里。未登录的网页对话、问卷作答和「下一步」卡片只保留在当前页面。未连接账号的桌宠聊天只保留在桌宠本次运行中。</dd>
       </dl>
       <p><a class="reflection-entry" href="#reflection">查看量表、原始来源与计分 <span aria-hidden="true">→</span></a></p>
     </section>
@@ -547,14 +551,27 @@
         <p id="pending" class="chat-status" role="status" tabindex="-1" hidden>正在回应…</p>
         <section id="plan" class="plan" aria-labelledby="plan-title" hidden>
           <h3 id="plan-title" tabindex="-1">你选的下一步</h3>
-          <p id="plan-text"></p>
-          <section class="zhihu-reading" aria-labelledby="zhihu-title">
-            <h4 id="zhihu-title">知乎相关问答</h4>
-            <p id="zhihu-status" role="status"></p>
-            <ul id="zhihu-results" class="zhihu-results" role="list" hidden></ul>
-            <a id="zhihu" class="community" href="https://www.zhihu.com/search" target="_blank" rel="noopener noreferrer">打开知乎搜索 <span aria-hidden="true">↗</span></a>
-            <small>预设搜索词 <span id="topic"></span></small>
-          </section>
+          <form id="step-form" class="step-form" hidden>
+            <label for="step-draft">你想试哪一步？</label>
+            <textarea id="step-draft" rows="2" maxlength="240" placeholder="比如，活动开始前，先问签到的同学怎么分组。" required></textarea>
+            <div class="step-actions">
+              <button type="submit" class="primary" id="step-confirm">确认下一步</button>
+              <button type="button" class="quiet" id="step-cancel">取消</button>
+            </div>
+          </form>
+          <div id="step-confirmed" hidden>
+            <p id="plan-text"></p>
+            <div class="step-actions">
+              <button type="button" class="quiet" id="step-edit">修改</button>
+              <button type="button" class="quiet" id="step-find" aria-controls="step-reading">看知乎相关问答</button>
+            </div>
+            <section class="zhihu-reading" id="step-reading" aria-labelledby="zhihu-title" hidden>
+              <h4 id="zhihu-title" tabindex="-1">知乎相关问答</h4>
+              <p id="zhihu-status" role="status"></p>
+              <ul id="zhihu-results" class="zhihu-results" role="list" hidden></ul>
+              <a id="zhihu" class="community" href="https://www.zhihu.com/search" target="_blank" rel="noopener noreferrer">打开知乎搜索 <span aria-hidden="true">↗</span></a>
+            </section>
+          </div>
         </section>
       </div>
 
@@ -570,12 +587,12 @@
         <a class="example quiet" id="start" href="#story" hidden>进入校园故事 <span aria-hidden="true">→</span></a>
         <div class="chat-utilities">
           <button type="button" id="chat-zhihu" class="chat-search-toggle" aria-pressed="false" aria-describedby="chat-zhihu-hint" hidden>搜知乎</button>
+          <button type="button" class="quiet" id="save-step" aria-controls="plan" hidden>写下下一步</button>
         </div>
         <p id="chat-zhihu-hint" class="chat-search-hint" hidden>这条消息也会发给知乎，用于搜索公开问答。</p>
         <div id="actions" hidden>
           <div class="pause-row">
             <p id="paused" role="status" hidden>已暂停。你可以随时回来继续。</p>
-            <button type="button" class="quiet" id="save-step" hidden>把上一句记为下一步</button>
             <button type="button" class="quiet" id="pause" hidden>先暂停</button>
           </div>
         </div>

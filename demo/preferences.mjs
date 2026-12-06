@@ -17,13 +17,13 @@ function savePreference(key, value) {
   try { localStorage.setItem(key, value); } catch { /* preferences are optional */ }
 }
 
-function translated(value) {
+export function translateCopy(value) {
   return currentLanguage === traditional ? convert(value) : value;
 }
 
 export function setCopy(element, value, { verbatim = false } = {}) {
   const source = String(value ?? '');
-  const render = verbatim ? source : translated(source);
+  const render = verbatim ? source : translateCopy(source);
   if (verbatim) element.translate = false;
   else if (!element.translate) element.removeAttribute('translate');
   if (element.textContent !== render) element.textContent = render;
@@ -37,14 +37,14 @@ export function setCopyAttribute(element, name, value) {
     attributeSources.set(element, sources);
   }
   sources.set(name, value);
-  element.setAttribute(name, translated(value));
+  element.setAttribute(name, translateCopy(value));
 }
 
 export function localizeCopy(root) {
   if (root.nodeType === Node.TEXT_NODE) {
     const source = textSources.get(root) ?? root.data;
     textSources.set(root, source);
-    const render = translated(source);
+    const render = translateCopy(source);
     if (root.data !== render) root.data = render;
     return;
   }
