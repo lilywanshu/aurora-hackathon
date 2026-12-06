@@ -11,11 +11,12 @@ export const poses = {
 
 export const initialPet = { pose: 'idle', snacks: 0, plays: 0, catches: 0, revision: 0, lastAction: null, expiresAt: null, sleepStartedAt: null, idleUntil: null, lastIdlePose: null };
 export const sleepDuration = 2500;
-const idleDelay = 60_000;
+const idleDelay = 30_000;
+const automaticNapDuration = 35_000;
 const idlePoses = ['hello', 'eating', 'play', 'drowsy', 'thinking', 'wander', 'sleep'];
 
 const actions = new Map([
-  ['feed', 'eating'], ['play', 'play'], ['sleep', 'sleep'], ['wake', 'hello'], ['think', 'thinking'],
+  ['feed', 'eating'], ['play', 'play'], ['sleep', 'sleep'], ['wake', 'hello'], ['think', 'thinking'], ['wander', 'wander'],
 ]);
 
 export function petAction(state, action, now = Date.now()) {
@@ -38,6 +39,13 @@ export function petAction(state, action, now = Date.now()) {
 }
 
 export function settlePet(state, now = Date.now()) {
+  if (state.pose === 'sleep' && state.lastAction === 'auto') {
+    const wakeAt = state.expiresAt ?? (state.sleepStartedAt ?? now) + automaticNapDuration;
+    if (wakeAt <= now) {
+      return { ...state, pose: 'hello', sleepStartedAt: null, expiresAt: now + poses.hello.duration, revision: state.revision + 1 };
+    }
+    return state.expiresAt === wakeAt ? state : { ...state, expiresAt: wakeAt };
+  }
   if (state.expiresAt == null || state.expiresAt > now) return state;
   return { ...state, pose: 'idle', expiresAt: null, idleUntil: state.expiresAt + idleDelay, revision: state.revision + 1 };
 }
@@ -49,7 +57,7 @@ export function advancePet(state, now = Date.now(), random = Math.random) {
   if (now < current.idleUntil) return current;
   const choices = idlePoses.filter(pose => pose !== current.lastIdlePose);
   const pose = choices[Math.floor(random() * choices.length)];
-  const duration = poses[pose].duration;
+  const duration = pose === 'sleep' ? automaticNapDuration : poses[pose].duration;
   return {
     ...current, pose, lastAction: 'auto', lastIdlePose: pose,
     expiresAt: duration ? now + duration : null, sleepStartedAt: pose === 'sleep' ? now : null,

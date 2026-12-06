@@ -86,6 +86,49 @@
 }
 @keyframes wardrobe-rain { to { background-position: -5px 18px; } }
 @media (prefers-reduced-motion: reduce) { .wardrobe-window-preview[data-sky='rain'] .wardrobe-window-rain { animation: none; } }
+.wardrobe-window-preview[data-sky='snow'] { --sky-top: #657da0; --sky-bottom: #c6d8e5; --sun: transparent; --cloud: transparent; }
+.wardrobe-window-preview[data-sky='snow'][data-dark='true'] { --sky-top: #303f63; --sky-bottom: #8299b3; }
+.wardrobe-window-snow { display: none; }
+.wardrobe-window-preview[data-sky='snow'] .wardrobe-window-snow {
+  display: block; position: absolute; inset: 0;
+  background: radial-gradient(circle at 4px 6px, #fff 1px, transparent 1.6px) 0 0 / 29px 31px,
+    radial-gradient(circle at 15px 12px, #f0f7ffdb 1.3px, transparent 1.9px) 0 0 / 41px 43px,
+    radial-gradient(ellipse at 28% 122%, #f2f7fc 44%, transparent 45%) bottom / 100% 16px no-repeat;
+  animation: wardrobe-snow 8s linear infinite;
+}
+@keyframes wardrobe-snow {
+  50% { background-position: 3px 15.5px, -3px 21.5px, bottom; }
+  to { background-position: 0 31px, 0 43px, bottom; }
+}
+@media (prefers-reduced-motion: reduce) { .wardrobe-window-preview[data-sky='snow'] .wardrobe-window-snow { animation: none; } }
+.wardrobe-window-tree, .wardrobe-window-lights { display: none; }
+.wardrobe-window-preview[data-sky='snow'] :is(.wardrobe-window-tree, .wardrobe-window-lights) { display: block; }
+.wardrobe-window-tree { position: absolute; left: 5%; bottom: 6%; width: 23%; height: 58%; }
+.wardrobe-window-tree::before {
+  content: ''; position: absolute; inset: 15% 0 0;
+  background: radial-gradient(circle at 39% 45%, #f7897b 0 1px, transparent 1.6px),
+    radial-gradient(circle at 65% 63%, #ffe09a 0 1.5px, transparent 2px),
+    radial-gradient(circle at 27% 76%, #ffc786 0 1px, transparent 1.6px),
+    linear-gradient(#508d74, #245745);
+  clip-path: polygon(50% 0, 73% 33%, 64% 35%, 86% 58%, 77% 60%, 100% 87%, 56% 90%, 56% 100%, 44% 100%, 44% 90%, 0 87%, 23% 60%, 14% 58%, 36% 35%, 27% 33%);
+}
+.wardrobe-window-tree::after {
+  content: ''; position: absolute; inset: 0 35% auto; aspect-ratio: 1; background: #ffdd8e;
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 81% 98%, 50% 75%, 19% 98%, 30% 60%, 0 38%, 38% 36%);
+}
+.wardrobe-window-lights {
+  position: absolute; z-index: 1; inset: 9px 17px auto; height: 19px;
+  border-bottom: 1px solid #345a4d; border-radius: 0 0 50% 50%;
+}
+.wardrobe-window-lights::after {
+  content: ''; position: absolute; inset: 0 0 -4px;
+  background: radial-gradient(circle at 8% 57%, #ffdc88 1px, #ffdc8870 2px, transparent 4px),
+    radial-gradient(circle at 25% 79%, #ff9384 1px, #ff938470 2px, transparent 4px),
+    radial-gradient(circle at 43% 88%, #ffefb8 1px, #ffefb870 2px, transparent 4px),
+    radial-gradient(circle at 60% 88%, #c9ecac 1px, #c9ecac70 2px, transparent 4px),
+    radial-gradient(circle at 77% 76%, #ffd88a 1px, #ffd88a70 2px, transparent 4px),
+    radial-gradient(circle at 92% 56%, #ff9384 1px, #ff938470 2px, transparent 4px);
+}
 .wardrobe-reset { justify-self: end; }
 .wardrobe-reset:disabled { color: var(--muted); opacity: .62; cursor: default; text-decoration: none; }
 .wardrobe-actions { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: center; gap: 5px 12px; }

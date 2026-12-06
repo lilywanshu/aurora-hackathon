@@ -36,6 +36,8 @@ AURORA_MODEL=qwen3-4b-instruct-2507 node demo/server.mjs
 
 用参赛账号在 [知乎数据开放平台](https://developer.zhihu.com/) 的个人中心新建 Access Secret，并配置服务端环境变量 `ZHIHU_ACCESS_SECRET`。「你选的下一步」用预设主题检索相关问答，最多显示三条的标题、作者、摘要和原文链接。每次实际检索前查询该账号的知乎搜索免费额度。额度用完、无法确认或搜索暂不可用时，卡片仍可打开知乎搜索。
 
+参赛站右上角可发起知乎登录。后端通过 `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` 和 `ZHIHU_OAUTH_REDIRECT_URI` 配置，回调地址须与赛事页面登记值完全一致。浏览器保留应用自己的会话 Cookie，用户公开昵称和头像用于账户菜单。会话保存在单个 Node 服务的内存中。登录回调必须携带此次请求的 `state`。运行 `node --test demo/zhihu-auth.test.mjs` 可验证回调和退出流程。
+
 ## Mac 桌宠
 
 互动页可以点当前伙伴、喂食、玩耍、打盹和叫醒。看山会吃小鱼干和玩球，团云会喝露珠和抛云团。「桌宠」入口用于在 Mac 上打开桌宠。本地网页与桌宠共享一份当前会话的宠物状态。

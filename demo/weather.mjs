@@ -81,6 +81,7 @@ export function windowWeather(weather, now = Date.now()) {
   const dark = sameDay
     ? seconds < weather.sunrise - 1800 || seconds > weather.sunset + 1800
     : hour < 6 || hour >= 19;
+  if ([71, 73, 75, 77, 85, 86].includes(weather.code)) return { kind: 'snow', dark };
   if (weather.raining) return { kind: 'rain', dark };
   if (dark) return { kind: 'night', dark };
   if (sameDay && Math.abs(seconds - weather.sunrise) <= 1800) return { kind: 'sunrise', dark };

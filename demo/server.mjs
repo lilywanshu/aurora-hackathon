@@ -15,13 +15,15 @@ import { suggestions } from './daily.mjs';
 import { outfitWeather, weatherCities, windowWeather } from './weather.mjs';
 import { defaultDesktopLook, isDesktopLookPatch, wardrobeImages } from './wardrobe.mjs';
 import { zhihuTopics } from './zhihu-topics.mjs';
-import { searchZhihu } from './zhihu-search.mjs';
+import { searchZhihu, searchZhihuMessage } from './zhihu-search.mjs';
+import { createZhihuAuth } from './zhihu-auth.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/app.mjs', ['app.mjs', 'text/javascript; charset=utf-8']],
+  ['/zhihu-account.mjs', ['zhihu-account.mjs', 'text/javascript; charset=utf-8']],
   ['/scenario.mjs', ['scenario.mjs', 'text/javascript; charset=utf-8']],
   ['/story.mjs', ['story.mjs', 'text/javascript; charset=utf-8']],
   ['/stories.mjs', ['stories.mjs', 'text/javascript; charset=utf-8']],
@@ -43,7 +45,7 @@ const assets = new Map([
     const file = `assets/guide/${name}.jpg`;
     return [`/${file}`, [file, 'image/jpeg']];
   }),
-  ...['work', 'music', 'rest', 'companion', 'chat', 'easter-eggs'].map((state) => {
+  ...['work', 'music', 'rest', 'companion', 'chat', 'easter-eggs', 'weather-rain', 'weather-snow'].map((state) => {
     const file = `assets/guide/desktop-${state}.png`;
     return [`/${file}`, [file, 'image/png']];
   }),
@@ -86,6 +88,11 @@ const chatModel = deepSeek ?? localChatModel;
 const modelEnabled = Boolean(scenarioModel);
 const chatEnabled = Boolean(chatModel);
 const chatProvider = deepSeek ? 'deepseek' : localChatModel ? 'local' : null;
+const handleZhihuAuth = createZhihuAuth({
+  appId: process.env.ZHIHU_OAUTH_APP_ID,
+  appKey: process.env.ZHIHU_OAUTH_APP_KEY,
+  callbackUrl: process.env.ZHIHU_OAUTH_REDIRECT_URI,
+});
 const responses = new Map();
 const openApp = promisify(execFile);
 const desktopApp = fileURLToPath(new URL('../desktop/build/Aurora Buddy.app', import.meta.url));
@@ -119,7 +126,7 @@ const headers = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; style-src 'self'; img-src 'self' data: https://zhimg.com https://*.zhimg.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
 };
 
 function send(response, status, body) {
@@ -219,6 +226,7 @@ const listeningOverreach = /[？?（(]|(?:建议你|要不要|愿不愿|愿意.{
 
 export const server = createServer(async (request, response) => {
   const route = request.url?.split('?')[0];
+  if (await handleZhihuAuth(request, response, route)) return;
 
   if (request.method === 'GET' && assets.has(route)) {
     const [file, type] = assets.get(route);
@@ -361,7 +369,9 @@ export const server = createServer(async (request, response) => {
         const history = readChat(body, companion);
         const intent = body?.intent ?? null;
         const language = body?.language ?? 'zh-Hans';
+        const search = body?.searchZhihu ?? false;
         if (!history || ![null, 'listen', 'step'].includes(intent) || !['zh-Hans', 'zh-Hant'].includes(language)
+          || typeof search !== 'boolean'
           || (body.companion != null && !isCompanion(body.companion))) {
           send(response, 400, { error: 'Invalid chat history' });
           return;
@@ -379,9 +389,12 @@ export const server = createServer(async (request, response) => {
         const takingStep = !listening && (intent === 'step' || stepRequested.test(latestMessage));
         const instructions = chatInstructions(companion, language)
           + storyPrompt + (listening ? listeningPrompt : takingStep ? nextStepPrompt : '');
-        const rawReply = await complete([{ role: 'system', content: instructions }, ...history], {
-          timeout: 26_000, maxTokens: 360, signal: controller.signal, provider: chatModel,
-        });
+        const [rawReply, zhihuItems] = await Promise.all([
+          complete([{ role: 'system', content: instructions }, ...history], {
+            timeout: 26_000, maxTokens: 360, signal: controller.signal, provider: chatModel,
+          }),
+          search ? searchZhihuMessage(latestMessage, controller.signal) : undefined,
+        ]);
         if (controller.signal.aborted) return;
         const reply = chatText(rawReply);
         if (!reply || reply.length > 500) {
@@ -389,12 +402,12 @@ export const server = createServer(async (request, response) => {
           return;
         }
         if (listening && listeningOverreach.test(reply) && !/紧急服务|緊急服務/.test(reply)) {
-          send(response, 200, { text: companion.listening, source: 'script' });
+          send(response, 200, { text: companion.listening, source: 'script', zhihuItems });
           return;
         }
         const questions = [...reply.matchAll(/[?？]/g)];
         const text = takingStep && questions.length > 1 ? reply.slice(0, questions[0].index + 1) : reply;
-        send(response, 200, { text, source: 'model' });
+        send(response, 200, { text, source: 'model', zhihuItems });
         return;
       }
       const history = body && !Array.isArray(body)

@@ -43,8 +43,10 @@
     .mode-guide dd { margin: 0; }
     .desktop-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4.5mm; margin-top: 4.5mm; }
     .desktop-gallery img { height: 42mm; object-fit: contain; background: #f3eff7; }
-    .desktop-gallery .desktop-chat { grid-column: 1 / -1; }
-    .desktop-gallery .desktop-chat img { height: 51mm; }
+    .weather-gallery { margin-top: 4mm; }
+    .weather-gallery p { font-size: 9pt; }
+    .weather-gallery .desktop-gallery { margin-top: 2mm; }
+    .weather-gallery img { height: 32mm; }
     .easter-eggs { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 4mm; margin-top: 5mm; }
     .easter-eggs p { font-size: 9.2pt; }
     .stack { margin: 0; padding: 0; list-style: none; }
@@ -118,13 +120,12 @@
 
     <section>
       <h2>和知乎社区怎么连接</h2>
-      <p>写小组报告和向队友求助，是可以在知乎查找亲历经验的具体问题。下一步卡片显示预设搜索词，例如「大学 小组报告 写作 开头 提纲」。评委可用它打开知乎搜索。</p>
-      <p style="margin-top: 1.6mm">后续可接入官方知乎搜索能力，展示与所选行动相关的回答、作者和来源，并检验读完一条经验后，学生能否更清楚地描述自己的下一步。</p>
+      <p>「你选的下一步」卡片用预设主题查找相关知乎问答。自由聊天也可为一条消息开启「搜知乎」。两处最多显示三条问答的标题、作者、摘要和原文链接。</p>
     </section>
 
     <section>
       <h2>数据与隐私</h2>
-      <p>校园故事为虚构情境。使用外部 AI 服务时，自由聊天的消息、近期对话和用户选择带入的故事背景会发送给该服务，用来生成回复。刷新网页会清除页面中的会话和问卷作答。知乎入口只传预设搜索词。</p>
+      <p>校园故事为虚构情境。使用外部 AI 服务时，自由聊天的消息、近期对话和用户选择带入的故事背景会发送给该服务，用来生成回复。刷新网页会清除页面中的会话和问卷作答。开启「搜知乎」后，仅本条消息发给知乎检索。</p>
     </section>
 
     <section>
@@ -152,7 +153,7 @@
       <dt>学习模式</dt>
       <dd>伙伴的视线跟随鼠标。开启 macOS 输入监控后，它会跟着你的按键敲键盘。</dd>
       <dt>陪伴模式</dt>
-      <dd>点饭碗查看餐食推荐，点衣服查看当地天气和穿搭建议。右键「休息提醒」可选 25、50 或 90 分钟，或关闭。提醒弹出后可延后 10 分钟。</dd>
+      <dd>伙伴会自己活动和小睡，右键「互动」可选动作。饭碗和衣服按钮提供餐食与穿搭建议，休息提醒可设为 25、50 或 90 分钟。</dd>
       <dt>聊天模式</dt>
       <dd>点伙伴显示嘴边输入框，和它按 PYD 5C 聊学业压力、社交和日常。回复以气泡出现。</dd>
     </dl>
@@ -170,14 +171,24 @@
         <figcaption><strong>打个盹</strong> 空闲久一点，团云会睡着，点一下即可叫醒。</figcaption>
       </figure>
       <figure class="product-photo">
-        <img src="demo/assets/guide/desktop-companion.png" alt="穿鹅黄雨衣的团云站在雨天窗边" width="618" height="591">
-        <figcaption><strong>雨天陪伴</strong> 窗景切到雨天时，团云会自动换上雨衣。</figcaption>
-      </figure>
-      <figure class="product-photo desktop-chat">
         <img src="demo/assets/guide/desktop-chat.png" alt="刘看山旁边有一条输入框和一条回复气泡" width="1326" height="636">
         <figcaption><strong>桌面聊天</strong> 从刘看山旁边的输入框发送消息，收到回复时会弹出气泡。</figcaption>
       </figure>
     </div>
+    <section class="weather-gallery">
+      <h2>桌宠窗景</h2>
+      <p>右键打开「窗景」，可手动选择雨天、下雪，或跟随属地天气。</p>
+      <div class="desktop-gallery">
+        <figure class="product-photo">
+          <img src="demo/assets/guide/desktop-weather-rain.png" alt="刘看山和团云在雨天窗边穿上鹅黄雨衣" width="1032" height="516">
+          <figcaption><strong>雨天</strong> 窗外有动态雨滴，两位伙伴自动换上鹅黄雨衣。</figcaption>
+        </figure>
+        <figure class="product-photo">
+          <img src="demo/assets/guide/desktop-weather-snow.png" alt="穿圣诞装的刘看山和团云、窗边彩灯和窗外圣诞树" width="1032" height="516">
+          <figcaption><strong>圣诞雪景</strong> 窗边亮起彩灯，伙伴穿上圣诞装，窗外有圣诞树。</figcaption>
+        </figure>
+      </div>
+    </section>
     <div class="easter-eggs">
       <div>
         <h3>桌宠彩蛋</h3>

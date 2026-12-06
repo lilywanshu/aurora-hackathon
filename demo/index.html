@@ -37,8 +37,17 @@
             </select>
           </div>
         </details>
+        <a id="zhihu-login" class="zhihu-account-link" href="./auth/zhihu/login" target="_blank" rel="noopener">知乎登录</a>
+        <details id="zhihu-account" class="zhihu-account" hidden>
+          <summary aria-label="知乎账号"><img id="zhihu-account-avatar" alt="" width="26" height="26" hidden><span id="zhihu-account-fallback" aria-hidden="true" hidden></span></summary>
+          <div class="display-menu zhihu-account-menu">
+            <strong id="zhihu-account-name"></strong>
+            <button type="button" class="quiet" id="zhihu-logout">退出登录</button>
+          </div>
+        </details>
       </div>
     </div>
+    <p id="zhihu-account-notice" class="frame zhihu-account-notice" role="status" hidden></p>
   </header>
 
   <main class="frame home-page" id="home-view" data-view="home">
@@ -197,7 +206,7 @@
         <dt>学习模式</dt>
         <dd>写作业或复习时，伙伴的视线会跟着鼠标移动。在 macOS 允许「输入监控」后，它还会跟着你的按键敲键盘。</dd>
         <dt>陪伴模式</dt>
-        <dd>点桌宠旁的饭碗看「一会儿吃什么」，点衣服图标看「今天穿什么」，穿搭建议会参考所在城市的天气。右键打开「休息提醒」，可设为 25、50 或 90 分钟，也可关闭。屏幕持续亮到设定时间时，伙伴会提醒你休息，也可以选「10 分钟后再提醒」。</dd>
+        <dd>伙伴会自己打招呼、四处看看，打个盹后也会自己醒来。右键打开「互动」可选动作。点桌宠窗内的饭碗看餐食推荐，点衣服看当地天气和穿搭建议。「休息提醒」可设为 25、50 或 90 分钟，弹出后也可延后 10 分钟。</dd>
         <dt>聊天模式</dt>
         <dd>点伙伴唤出嘴边的输入框，可以聊学业、人际关系或日常心情。伙伴用 PYD 5C 陪你聊，收到回复时会在身旁弹出气泡。</dd>
       </dl>
@@ -215,10 +224,6 @@
           <figcaption><strong>打个盹</strong> 空闲久一点，团云会在窗边睡着，点一下就能叫醒。</figcaption>
         </figure>
         <figure class="guide-shot">
-          <a href="assets/guide/desktop-companion.png" target="_blank" rel="noopener"><img src="assets/guide/desktop-companion.png" alt="陪伴模式里的团云穿着鹅黄雨衣站在雨天窗边" width="618" height="591" loading="lazy"></a>
-          <figcaption><strong>雨天陪伴</strong> 窗景切到雨天时，团云会自动换上雨衣。</figcaption>
-        </figure>
-        <figure class="guide-shot guide-desktop-chat">
           <a href="assets/guide/desktop-chat.png" target="_blank" rel="noopener"><img src="assets/guide/desktop-chat.png" alt="刘看山的桌面输入框上方弹出一条小组报告话题的回复气泡" width="1326" height="636" loading="lazy"></a>
           <figcaption><strong>桌面聊天</strong> 发出消息后，回复气泡会出现在刘看山旁边。</figcaption>
         </figure>
@@ -233,12 +238,24 @@
           <a href="assets/guide/desktop-easter-eggs.png" target="_blank" rel="noopener"><img src="assets/guide/desktop-easter-eggs.png" alt="两个桌宠彩蛋的剪影，刘看山在键盘前生气，团云头边绕着星星" width="1032" height="378" loading="lazy"></a>
         </figure>
       </div>
-      <p>试衣间里可以预览服装和桌宠窗景。</p>
+      <h3>桌宠窗景</h3>
+      <p>右键打开「窗景」，可以手动切到雨天或下雪，也可以选择「跟随属地天气」。试衣间里可以预览两套效果。</p>
+      <div class="guide-desktop-gallery">
+        <figure class="guide-shot">
+          <a href="assets/guide/desktop-weather-rain.png" target="_blank" rel="noopener"><img src="assets/guide/desktop-weather-rain.png" alt="刘看山和团云在落雨的窗边穿上鹅黄雨衣" width="1032" height="516" loading="lazy"></a>
+          <figcaption><strong>雨天</strong> 窗外有动态雨滴，两位伙伴会自动换上鹅黄雨衣。</figcaption>
+        </figure>
+        <figure class="guide-shot">
+          <a href="assets/guide/desktop-weather-snow.png?v=2" target="_blank" rel="noopener"><img src="assets/guide/desktop-weather-snow.png?v=2" alt="刘看山和团云穿着圣诞装，身后是飘雪的圣诞树和彩灯窗景" width="1032" height="516" loading="lazy"></a>
+          <figcaption><strong>圣诞雪景</strong> 下雪时窗边会亮起彩灯，窗外有一棵戴金星的圣诞树，两位伙伴也会自动换上圣诞装。</figcaption>
+        </figure>
+      </div>
       <figure class="guide-shot guide-wardrobe-shot">
         <a href="assets/guide/wardrobe.jpg" target="_blank" rel="noopener"><img src="assets/guide/wardrobe.jpg" alt="试衣间的团云穿着鹅黄雨衣，右侧可切换衣服、校园场景和桌宠窗景" width="1280" height="1233" loading="lazy"></a>
         <figcaption>试衣间里的团云和雨天窗景</figcaption>
       </figure>
       <p>三段校园故事可以直接在浏览器里体验。网页和桌宠的自由聊天都以 PYD 5C 为框架。</p>
+      <p>网页自由聊天可为一条消息开启「搜知乎」。开启后，这条消息会发给知乎搜索公开问答，结果附在回复下方。</p>
       <p>使用外部 AI 服务时，你发送的消息、近期对话和你选择带入的故事背景会发送给该服务，用来生成回复。刷新网页会清除页面中的会话。</p>
       <p>刘看山形象来自知乎赛事素材，团云为 Aurora 的原创伙伴。</p>
     </section>
@@ -396,13 +413,16 @@
                 <span class="wardrobe-window-orb"></span>
                 <span class="wardrobe-window-cloud"></span>
                 <span class="wardrobe-window-rain"></span>
+                <span class="wardrobe-window-snow"></span>
+                <span class="wardrobe-window-tree"></span>
               </div>
+              <span class="wardrobe-window-lights"></span>
               <img id="wardrobe-window-portrait" src="assets/wardrobe/kanshan-classic.webp" width="360" height="360" alt="">
             </div>
             <div class="wardrobe-grid wardrobe-window-options" id="wardrobe-window-scenes"></div>
           </div>
           <p class="wardrobe-window-status" id="wardrobe-window-status" role="status"></p>
-          <p class="wardrobe-subheading">雨天自动换上雨衣，离开雨景后换回原来的搭配。</p>
+          <p class="wardrobe-subheading">雨天自动换雨衣，下雪自动换圣诞装，天气转好后会换回原来的搭配。</p>
         </fieldset>
         <div class="wardrobe-actions">
           <button type="button" class="quiet wardrobe-reset" id="wardrobe-reset" disabled>恢复默认</button>
@@ -457,6 +477,10 @@
           </div>
           <p class="opening" id="chat-opening">你好，我是刘看山。</p>
           <p class="example-intro" id="example-intro" hidden>这里暂时无法连接聊天。你可以先去宿舍，和伙伴聊聊今晚的故事。</p>
+          <div class="quick-questions" id="chat-quick" role="group" aria-label="随口问问">
+            <button type="button" data-chat-question="今天吃什么">今天吃什么</button>
+            <button type="button" data-chat-question="今天穿什么">今天穿什么</button>
+          </div>
         </div>
         <div id="messages" class="messages" role="log" aria-label="对话消息" aria-live="polite" aria-relevant="additions" hidden></div>
         <p id="pending" class="chat-status" role="status" tabindex="-1" hidden>正在回应…</p>
@@ -483,10 +507,10 @@
           <p id="chat-error" class="chat-error" role="alert" hidden></p>
         </form>
         <a class="example quiet" id="start" href="#story" hidden>进入校园故事 <span aria-hidden="true">→</span></a>
-        <div class="quick-questions" id="chat-quick" aria-label="随口问问" hidden>
-          <button type="button" data-chat-question="今天吃什么">今天吃什么</button>
-          <button type="button" data-chat-question="今天穿什么">今天穿什么</button>
+        <div class="chat-utilities">
+          <button type="button" id="chat-zhihu" class="chat-search-toggle" aria-pressed="false" aria-describedby="chat-zhihu-hint" hidden>搜知乎</button>
         </div>
+        <p id="chat-zhihu-hint" class="chat-search-hint" hidden>这条消息也会发给知乎，用于搜索公开问答。</p>
         <div id="actions" hidden>
           <div class="pause-row">
             <p id="paused" role="status" hidden>已暂停。你可以随时回来继续。</p>

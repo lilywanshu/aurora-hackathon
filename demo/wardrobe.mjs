@@ -12,7 +12,7 @@ const everyday = [
   { id: 'raincoat', name: '鹅黄雨衣' },
 ];
 const holidays = [
-  { id: 'christmas', name: '圣诞毛衣' },
+  { id: 'christmas', name: '圣诞帽和毛衣' },
   { id: 'halloween', name: '万圣斗篷' },
   { id: 'new-year', name: '春节小袄' },
   { id: 'mid-autumn', name: '中秋披肩' },
@@ -34,6 +34,7 @@ const windowScenes = [
   { id: 'sunny', name: '晴天' },
   { id: 'cloudy', name: '多云' },
   { id: 'rain', name: '雨天' },
+  { id: 'snow', name: '下雪' },
 ];
 const defaults = { companion: 'kanshan', outfit: 'classic', scene: 'dorm', windowScene: 'auto' };
 const sets = { companion: companions, outfit: outfits, scene: scenes, windowScene: windowScenes };
@@ -147,11 +148,11 @@ export function mountWardrobe(status) {
       : localHour < 6 || localHour >= 19 ? 'night' : 'day';
     const sky = automatic ? forecast?.window?.kind ?? fallback : selection.windowScene;
     const dark = automatic ? forecast?.window?.dark ?? sky === 'night' : sky === 'night';
-    const rain = sky === 'rain';
+    const weatherOutfit = sky === 'rain' ? 'raincoat' : sky === 'snow' ? 'christmas' : null;
     const name = windowScenes.find(({ id }) => id === sky)?.name;
     windowPreview.dataset.sky = sky;
     windowPreview.dataset.dark = String(dark);
-    showImage(windowPortrait, characterArt(selection.companion, rain ? 'raincoat' : selection.outfit));
+    showImage(windowPortrait, characterArt(selection.companion, weatherOutfit ?? selection.outfit));
     let detail = `${name}预览`;
     if (automatic && forecast?.window) {
       const { label, source } = forecast.location;
@@ -160,7 +161,7 @@ export function mountWardrobe(status) {
     } else if (automatic) {
       detail = loadingWeather ? '正在查看属地天气…' : `暂时查不到天气 · ${detail}`;
     }
-    const message = rain ? `${detail} · 已换上雨衣` : detail;
+    const message = weatherOutfit ? `${detail} · 已换上${weatherOutfit === 'raincoat' ? '雨衣' : '圣诞装'}` : detail;
     setCopy(windowStatus, message);
   }
 

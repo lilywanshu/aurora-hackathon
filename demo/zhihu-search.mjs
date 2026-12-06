@@ -7,6 +7,7 @@ const retryDelay = 60 * 1000;
 const zhihuApi = 'https://developer.zhihu.com/api/v1/';
 const quotaDayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' });
 let searchQueue = Promise.resolve();
+let searchesQueued = 0;
 let quotaDay;
 let remainingToday = Infinity;
 
@@ -68,17 +69,29 @@ async function fetchResults(query, signal) {
   return [...results.values()];
 }
 
+function queueSearch(query, clientSignal) {
+  if (!accessSecret || searchesQueued >= 6) return Promise.resolve(null);
+  const deadline = AbortSignal.timeout(5500);
+  const signal = clientSignal ? AbortSignal.any([deadline, clientSignal]) : deadline;
+  searchesQueued++;
+  const result = searchQueue.then(() => fetchResults(query, signal)).catch(() => null).finally(() => { searchesQueued--; });
+  searchQueue = result;
+  return result;
+}
+
 export function searchZhihu(topic) {
   if (!accessSecret) return null;
   const existing = cache.get(topic);
   if (existing && existing.expiresAt > Date.now()) return existing.result;
   const entry = { expiresAt: Infinity };
-  const signal = AbortSignal.timeout(5500);
-  entry.result = searchQueue.then(() => fetchResults(zhihuTopics[topic], signal)).catch(() => null).then((items) => {
+  entry.result = queueSearch(zhihuTopics[topic]).then((items) => {
     entry.expiresAt = Date.now() + (items ? resultLifetime : retryDelay);
     return items;
   });
-  searchQueue = entry.result;
   cache.set(topic, entry);
   return entry.result;
+}
+
+export function searchZhihuMessage(message, signal) {
+  return queueSearch(message.replace(/\s+/g, ' ').trim(), signal);
 }

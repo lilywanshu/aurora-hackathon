@@ -2,7 +2,8 @@ import AppKit
 import Carbon
 
 struct PetSnapshot: Codable, Equatable {
-    private static let idleDelay = 60_000.0
+    private static let idleDelay = 30_000.0
+    private static let automaticNapDuration = 35_000.0
     private static let idlePoses = ["hello", "eating", "play", "drowsy", "thinking", "wander", "sleep"]
     var pose = "idle"
     var snacks = 0
@@ -16,6 +17,18 @@ struct PetSnapshot: Codable, Equatable {
     var lastIdlePose: String? = nil
 
     func settled(at now: Double = Date().timeIntervalSince1970 * 1000) -> PetSnapshot {
+        if pose == "sleep", lastAction == "auto" {
+            let wakeAt = expiresAt ?? ((sleepStartedAt ?? now) + Self.automaticNapDuration)
+            var next = self
+            next.expiresAt = wakeAt
+            if wakeAt <= now {
+                next.pose = "hello"
+                next.sleepStartedAt = nil
+                next.expiresAt = now + PetAppearance.wakeDuration
+                next.revision += 1
+            }
+            return next
+        }
         guard let expiresAt, expiresAt <= now else { return self }
         var next = self
         next.pose = "idle"
@@ -37,7 +50,8 @@ struct PetSnapshot: Codable, Equatable {
         next.pose = Self.idlePoses.filter { $0 != lastIdlePose }.randomElement() ?? "wander"
         next.lastAction = "auto"
         next.lastIdlePose = next.pose
-        next.expiresAt = PetAppearance.durations[next.pose].map { now + $0 }
+        let duration = next.pose == "sleep" ? Self.automaticNapDuration : PetAppearance.durations[next.pose]
+        next.expiresAt = duration.map { now + $0 }
         next.sleepStartedAt = next.pose == "sleep" ? now : nil
         next.idleUntil = nil
         next.revision += 1
@@ -50,7 +64,8 @@ struct PetAppearance {
     let label: String
     let symbol: String
 
-    static let durations = ["hello": 4000.0, "eating": 1400.0, "play": 4000.0, "drowsy": 5000.0, "thinking": 6000.0, "wander": 3000.0]
+    static let wakeDuration = 4000.0
+    static let durations = ["hello": wakeDuration, "eating": 1400.0, "play": 4000.0, "drowsy": 5000.0, "thinking": 6000.0, "wander": 3000.0]
     static let poses: [String: PetAppearance] = [
         "idle": .init(asset: "idle", label: "看山在旁边", symbol: ""),
         "hello": .init(asset: "hello", label: "醒来啦", symbol: ""),
@@ -402,7 +417,7 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
 
     private var working: Bool { mode == .work }
     private var companion: Bool { mode == .companion }
-    private var displayedLook: DesktopLook { wardrobe.look.wearingRaincoat(view.room.raining) }
+    private var displayedLook: DesktopLook { wardrobe.look.wearingWeatherOutfit(view.room.weatherOutfit) }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         SleepingPetView.prepareFrames()
@@ -447,7 +462,7 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
         item.menu = menu()
         statusItem = item
         wardrobe.onChange = { [weak self] in self?.applyLook() }
-        view.room.onRainChange = { [weak self] in self?.render() }
+        view.room.onWeatherOutfitChange = { [weak self] in self?.render() }
         applyLook()
         panel.orderFrontRegardless()
         companionTools.show(nextTo: panel)
@@ -544,7 +559,21 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
         }
         windowItem.submenu = windowMenu
         menu.addItem(windowItem)
-        if companion { menu.addItem(companionTools.reminderMenu()) }
+        let festive = NSMenuItem(title: "圣诞装扮", action: nil, keyEquivalent: "")
+        let festiveMenu = NSMenu()
+        for (title, outfit) in [("圣诞帽和毛衣", "christmas"), ("原本的样子", "classic")] {
+            let item = NSMenuItem(title: title, action: #selector(selectFestiveOutfit(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = outfit
+            item.state = wardrobe.look.outfit == outfit ? .on : .off
+            festiveMenu.addItem(item)
+        }
+        festive.submenu = festiveMenu
+        menu.addItem(festive)
+        if companion {
+            menu.addItem(companionActions())
+            menu.addItem(companionTools.reminderMenu())
+        }
         if working && !workKeyboard.isListening {
             let access = NSMenuItem(title: "设置键盘联动", action: #selector(offerKeyboardAccess), keyEquivalent: "")
             access.target = self
@@ -559,6 +588,26 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
         return menu
     }
 
+    private func companionActions() -> NSMenuItem {
+        let item = NSMenuItem(title: "互动", action: nil, keyEquivalent: "")
+        let actions = NSMenu()
+        let isCloud = wardrobe.look.companion == .cloud
+        for (title, action) in [("打个招呼", "wake"), ("四处看看", "wander"),
+                                (isCloud ? "喝露珠" : "喂小鱼干", "feed"),
+                                (isCloud ? "抛小云团" : "玩球", "play"), ("想想事情", "think")] {
+            let option = NSMenuItem(title: title, action: #selector(selectCompanionAction(_:)), keyEquivalent: "")
+            option.target = self
+            option.representedObject = action
+            actions.addItem(option)
+        }
+        item.submenu = actions
+        return item
+    }
+
+    @objc private func selectCompanionAction(_ sender: NSMenuItem) {
+        if let action = sender.representedObject as? String { act(action) }
+    }
+
     @objc private func selectCompanion(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String, let character = DesktopLook.Companion(rawValue: id),
               character != wardrobe.look.companion else { return }
@@ -570,6 +619,11 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
     @objc private func selectWindowScene(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String, let scene = WindowScene(rawValue: id) else { return }
         wardrobe.change(DesktopLookPatch(room: true, windowScene: scene))
+    }
+
+    @objc private func selectFestiveOutfit(_ sender: NSMenuItem) {
+        guard let outfit = sender.representedObject as? String else { return }
+        wardrobe.change(DesktopLookPatch(outfit: outfit))
     }
 
     private func applyLook() {
@@ -849,7 +903,7 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
                 apply(result)
             } else {
                 var next = snapshot
-                let actionPoses = ["feed": "eating", "play": "play", "sleep": "sleep", "wake": "hello", "think": "thinking"]
+                let actionPoses = ["feed": "eating", "play": "play", "sleep": "sleep", "wake": "hello", "think": "thinking", "wander": "wander"]
                 if action == "catch" {
                     next.pose = PetAppearance.poses.keys.filter { $0 != snapshot.pose && $0 != "idle" }.randomElement() ?? "hello"
                     next.catches += 1

@@ -6,14 +6,17 @@ import { mountStory } from './story.mjs';
 import { completedStory } from './stories.mjs';
 import { mountReflection } from './reflection.mjs';
 import { zhihuTopics, zhihuTopicFor } from './zhihu-topics.mjs';
+import { mountZhihuAccount } from './zhihu-account.mjs';
 
 mountWardrobe(status);
 mountReflection();
+mountZhihuAccount();
 
 const elements = Object.fromEntries([
   'mode', 'restart', 'chat-scroll', 'welcome', 'chat-opening', 'example-intro', 'messages', 'pending', 'plan',
   'plan-title', 'plan-text', 'zhihu', 'topic', 'zhihu-status', 'zhihu-results', 'start', 'actions', 'paused', 'pause',
   'composer', 'draft', 'send', 'chat-error', 'save-step', 'chat-quick', 'chat-story-context', 'chat-story-title', 'chat-story-prompt', 'clear-story-context',
+  'chat-zhihu', 'chat-zhihu-hint',
   'kanshan', 'kanshan-home', 'kanshan-dock', 'kanshan-art', 'chat-still', 'kanshan-button', 'kanshan-greeting',
 ].map((id) => [id, document.getElementById(id)]));
 const quickQuestions = [...elements['chat-quick'].querySelectorAll('button')];
@@ -26,6 +29,7 @@ let savedLine = null;
 let kanshanOpen = false;
 let storyContext = null;
 let searchRequest = null;
+let searchThisMessage = false;
 
 function useStoryContext(context) {
   const result = context && completedStory(context);
@@ -99,8 +103,10 @@ function showCompanion() {
 
 function showControls({ focus = false } = {}) {
   elements.composer.hidden = !chatEnabled || paused;
-  elements['chat-quick'].hidden = paused || (chatEnabled && elements.messages.hidden);
-  for (const button of quickQuestions) button.disabled = Boolean(activeRequest);
+  elements['chat-zhihu'].hidden = elements.composer.hidden;
+  elements['chat-zhihu'].disabled = Boolean(activeRequest);
+  elements['chat-zhihu'].setAttribute('aria-pressed', String(searchThisMessage));
+  elements['chat-zhihu-hint'].hidden = elements.composer.hidden || !searchThisMessage;
   elements.draft.readOnly = Boolean(activeRequest);
   elements.send.disabled = Boolean(activeRequest) || !elements.draft.value.trim();
   elements.start.hidden = chatEnabled;
@@ -148,7 +154,13 @@ async function loadZhihuResults(topic) {
     setCopy(notice, data ? '暂时没有找到相关问答。' : '暂时无法加载知乎问答。');
     return;
   }
-  for (const { title, author, summary, url } of data.items) {
+  fillZhihuResults(list, data.items);
+  notice.hidden = true;
+  list.hidden = false;
+}
+
+function fillZhihuResults(list, results) {
+  for (const { title, author, summary, url } of results) {
     const item = document.createElement('li');
     const link = document.createElement('a');
     link.href = url;
@@ -162,12 +174,31 @@ async function loadZhihuResults(topic) {
     item.append(link, byline, excerpt);
     list.append(item);
   }
-  notice.hidden = true;
-  list.hidden = false;
+}
+
+function appendZhihuReading(message, results) {
+  const section = document.createElement('section');
+  section.className = 'zhihu-reading';
+  const heading = document.createElement('h3');
+  setCopy(heading, '知乎相关问答');
+  section.append(heading);
+  if (results?.length) {
+    const list = document.createElement('ul');
+    list.className = 'zhihu-results';
+    list.setAttribute('role', 'list');
+    fillZhihuResults(list, results);
+    section.append(list);
+  } else {
+    const notice = document.createElement('p');
+    setCopy(notice, results ? '暂时没有找到相关问答。' : '这次没能加载知乎问答。');
+    section.append(notice);
+  }
+  message.append(section);
 }
 
 async function chat(content, { fromDraft = false } = {}) {
-  const kind = dailyKind(content);
+  const search = fromDraft && searchThisMessage;
+  const kind = search ? null : dailyKind(content);
   if (activeRequest || paused || (!chatEnabled && !kind) || !content) return;
   const speaker = activeCompanion();
   const request = new AbortController();
@@ -203,6 +234,7 @@ async function chat(content, { fromDraft = false } = {}) {
     language: document.documentElement.lang,
   };
   if (storyContext) body.story = storyContext;
+  if (search) body.searchZhihu = true;
   const reply = await fetch('./api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -216,7 +248,11 @@ async function chat(content, { fromDraft = false } = {}) {
   if (['model', 'script'].includes(reply?.source) && typeof reply.text === 'string' && reply.text.trim()) {
     dialogue.push(userMessage, { role: 'assistant', content: reply.text, companion: speaker.id });
     if (fromDraft) elements.draft.value = '';
-    appendMessage(elements.messages, speaker, reply.text, { source: reply.source });
+    const message = appendMessage(elements.messages, speaker, reply.text, { source: reply.source });
+    if (search) {
+      searchThisMessage = false;
+      appendZhihuReading(message.querySelector('.bubble'), reply.zhihuItems);
+    }
   } else {
     messageElement.remove();
     if (!elements.messages.childElementCount) {
@@ -258,6 +294,10 @@ elements.composer.addEventListener('submit', (event) => {
   event.preventDefault();
   void chat(elements.draft.value.trim(), { fromDraft: true });
 });
+elements['chat-zhihu'].addEventListener('click', () => {
+  searchThisMessage = !searchThisMessage;
+  showControls();
+});
 for (const button of quickQuestions) button.addEventListener('click', () => { void chat(button.dataset.chatQuestion); });
 elements['save-step'].addEventListener('click', () => {
   savedLine = dialogue.at(-2)?.content;
@@ -284,6 +324,7 @@ elements.restart.addEventListener('click', () => {
   searchRequest = null;
   dialogue = [];
   savedLine = null;
+  searchThisMessage = false;
   kanshanOpen = false;
   paused = false;
   useStoryContext(null);

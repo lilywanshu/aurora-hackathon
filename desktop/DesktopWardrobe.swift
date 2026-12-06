@@ -1,7 +1,7 @@
 import AppKit
 
 enum WindowScene: String, Codable, CaseIterable {
-    case auto, sunrise, day, noon, sunset, night, sunny, cloudy, rain
+    case auto, sunrise, day, noon, sunset, night, sunny, cloudy, rain, snow
 
     var title: String {
         switch self {
@@ -14,6 +14,15 @@ enum WindowScene: String, Codable, CaseIterable {
         case .sunny: return "晴天"
         case .cloudy: return "多云"
         case .rain: return "雨天"
+        case .snow: return "下雪"
+        }
+    }
+
+    var outfit: String? {
+        switch self {
+        case .rain: return "raincoat"
+        case .snow: return "christmas"
+        default: return nil
         }
     }
 }
@@ -42,8 +51,8 @@ struct DesktopLook: Codable, Equatable {
                     weatherPlace: patch.weatherPlace ?? weatherPlace)
     }
 
-    func wearingRaincoat(_ raining: Bool) -> Self {
-        raining && room ? applying(DesktopLookPatch(outfit: "raincoat")) : self
+    func wearingWeatherOutfit(_ outfit: String?) -> Self {
+        room ? applying(DesktopLookPatch(outfit: outfit)) : self
     }
 
     static func image(_ name: String) -> NSImage? {
@@ -163,10 +172,10 @@ final class DesktopRoom: NSView {
     private var forecastDate = Date.distantPast
     private var nextCheck = Date.distantPast
     private var loading = false
-    private var rainTimer: Timer?
-    private var rainStartedAt: TimeInterval?
-    var raining: Bool { sky.kind == .rain }
-    var onRainChange: (() -> Void)?
+    private var weatherTimer: Timer?
+    private var weatherStartedAt: TimeInterval?
+    var weatherOutfit: String? { sky.kind.outfit }
+    var onWeatherOutfitChange: (() -> Void)?
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -175,12 +184,12 @@ final class DesktopRoom: NSView {
         notifications.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)
         workspaceNotifications.removeObserver(self, name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
         if let window {
-            notifications.addObserver(self, selector: #selector(updateRainAnimation),
+            notifications.addObserver(self, selector: #selector(updateWeatherAnimation),
                                       name: NSWindow.didChangeOcclusionStateNotification, object: window)
-            workspaceNotifications.addObserver(self, selector: #selector(updateRainAnimation),
+            workspaceNotifications.addObserver(self, selector: #selector(updateWeatherAnimation),
                                                name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
         }
-        updateRainAnimation()
+        updateWeatherAnimation()
     }
 
     func show(_ look: DesktopLook) {
@@ -201,9 +210,9 @@ final class DesktopRoom: NSView {
     func refreshWeather(base: URL) async {
         guard !isHidden, scene == .auto else { return }
         let city = place
-        let wasRaining = raining
+        let previousOutfit = weatherOutfit
         updateSky()
-        if raining != wasRaining { onRainChange?() }
+        if weatherOutfit != previousOutfit { onWeatherOutfitChange?() }
         guard !loading, Date() >= nextCheck else { return }
         loading = true
         defer { loading = false }
@@ -218,11 +227,11 @@ final class DesktopRoom: NSView {
             return
         }
         guard city == place else { return }
-        let previouslyRaining = raining
+        let previousForecastOutfit = weatherOutfit
         forecast = weather
         forecastDate = Date()
         updateSky()
-        if raining != previouslyRaining { onRainChange?() }
+        if weatherOutfit != previousForecastOutfit { onWeatherOutfitChange?() }
     }
 
     private func updateSky() {
@@ -232,26 +241,26 @@ final class DesktopRoom: NSView {
             sky = next
             needsDisplay = true
         }
-        updateRainAnimation()
+        updateWeatherAnimation()
     }
 
     private var glassBounds: NSRect {
         bounds.insetBy(dx: 15, dy: 6).divided(atDistance: 44, from: .minYEdge).remainder
     }
 
-    @objc private func updateRainAnimation(_ notification: Notification? = nil) {
+    @objc private func updateWeatherAnimation(_ notification: Notification? = nil) {
         let visible = window?.occlusionState.contains(.visible) == true && !isHiddenOrHasHiddenAncestor
-        guard raining, visible, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-            if rainTimer != nil {
-                rainTimer?.invalidate()
-                rainTimer = nil
-                rainStartedAt = nil
+        guard weatherOutfit != nil, visible, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            if weatherTimer != nil {
+                weatherTimer?.invalidate()
+                weatherTimer = nil
+                weatherStartedAt = nil
                 setNeedsDisplay(glassBounds)
             }
             return
         }
-        guard rainTimer == nil else { return }
-        rainStartedAt = ProcessInfo.processInfo.systemUptime
+        guard weatherTimer == nil else { return }
+        weatherStartedAt = ProcessInfo.processInfo.systemUptime
         let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] timer in
             MainActor.assumeIsolated {
                 if let self { self.setNeedsDisplay(self.glassBounds) }
@@ -259,7 +268,7 @@ final class DesktopRoom: NSView {
             }
         }
         timer.tolerance = 0.005
-        rainTimer = timer
+        weatherTimer = timer
         RunLoop.main.add(timer, forMode: .common)
     }
 
@@ -280,6 +289,7 @@ final class DesktopRoom: NSView {
         switch sky.kind {
         case .night: colors = (0x4e6089, 0x222951)
         case .rain: colors = sky.dark ? (0x60748a, 0x29354f) : (0xadbecb, 0x657b99)
+        case .snow: colors = sky.dark ? (0x8299b3, 0x303f63) : (0xc6d8e5, 0x657da0)
         case .sunrise: colors = (0xffd4ad, 0xa0aacd)
         case .sunset: colors = (0xf3a27e, 0x9876af)
         case .noon: colors = (0xe7f6fb, 0x6ab9ec)
@@ -298,6 +308,7 @@ final class DesktopRoom: NSView {
         opener.stroke()
         paint(NSRect(x: glass.midX - 1.5, y: glass.minY, width: 3, height: glass.height), color: trim, opacity: 0.74)
         paint(NSRect(x: glass.minX - 4, y: glass.minY - 5, width: glass.width + 8, height: 8), color: trim, radius: 4)
+        if sky.kind == .snow { drawFestiveLights(on: glass) }
         context.restoreGState()
         color(sky.dark ? 0xb9a4bc : 0xe4cebd, 0.85).setStroke()
         shell.lineWidth = 1
@@ -305,11 +316,13 @@ final class DesktopRoom: NSView {
     }
 
     private func drawOutside(_ glass: NSRect) {
+        let elapsed = weatherStartedAt.map { ProcessInfo.processInfo.systemUptime - $0 } ?? 0
         switch sky.kind {
         case .rain:
             drawClouds(in: glass, overcast: true)
-            let elapsed = rainStartedAt.map { ProcessInfo.processInfo.systemUptime - $0 } ?? 0
             drawRain(on: glass, elapsed: elapsed)
+        case .snow:
+            drawSnow(on: glass, elapsed: elapsed)
         case .night:
             for i in 0..<13 {
                 let size = CGFloat(i % 3) * 0.7 + 1
@@ -346,7 +359,83 @@ final class DesktopRoom: NSView {
             let x = glass.minX + CGFloat((i * 16 + 8) % 73)
             let y = glass.maxY - CGFloat(48 - (i % 2) * 8 + (i / 3) * 17)
             paint(NSRect(x: x, y: y, width: width, height: height), color: cloudColor,
-                  opacity: raining ? 0.22 : overcast ? 0.60 : 0.37, radius: height / 2)
+                  opacity: sky.kind == .rain ? 0.22 : overcast ? 0.60 : 0.37, radius: height / 2)
+        }
+    }
+
+    private func drawSnow(on glass: NSRect, elapsed: TimeInterval) {
+        let drift = NSRect(x: glass.minX - 18, y: glass.minY - 17, width: glass.width + 36, height: 27)
+        color(0xe5f0f9, 0.88).setFill()
+        NSBezierPath(ovalIn: drift).fill()
+        color(0xf6faff, 0.9).setFill()
+        NSBezierPath(ovalIn: drift.offsetBy(dx: -30, dy: -4)).fill()
+        drawFestiveTree(at: NSPoint(x: glass.minX + 23, y: glass.minY + 6))
+
+        for index in 0..<28 {
+            let duration = Double(6 + (index * 17) % 12)
+            let offset = Double((index * 39 + 11) % 101) / 101
+            let phase = (elapsed / duration + offset).truncatingRemainder(dividingBy: 1)
+            let lane = CGFloat((index * 47 + 17) % 109) / 109
+            let sway = sin(phase * 9 + Double(index)) * CGFloat(2 + index % 4)
+            let x = glass.minX + lane * glass.width + sway
+            let y = glass.maxY + 3 - (glass.height + 6) * phase
+            let size = CGFloat(12 + (index * 7) % 19) / 10
+            paint(NSRect(x: x, y: y, width: size, height: size), color: 0xf8fcff,
+                  opacity: Double(6 + index % 5) / 11, radius: size / 2)
+        }
+    }
+
+    private func drawFestiveTree(at base: NSPoint) {
+        paint(NSRect(x: base.x - 2, y: base.y, width: 4, height: 8), color: 0x765c4c, radius: 1)
+        for (bottom, width, hex) in [(5.0, 16.0, UInt32(0x25604f)), (14.0, 13.0, 0x32775f), (23.0, 10.0, 0x46886c)] {
+            let branch = NSBezierPath()
+            branch.move(to: NSPoint(x: base.x, y: base.y + bottom + 18))
+            branch.line(to: NSPoint(x: base.x - width, y: base.y + bottom + 2))
+            branch.curve(to: NSPoint(x: base.x + width, y: base.y + bottom + 2),
+                         controlPoint1: NSPoint(x: base.x - width / 2, y: base.y + bottom - 3),
+                         controlPoint2: NSPoint(x: base.x + width / 2, y: base.y + bottom - 3))
+            branch.close()
+            color(hex).setFill()
+            branch.fill()
+        }
+        for (x, y, hex) in [(-7.0, 11.0, UInt32(0xffcb6b)), (7.0, 14.0, 0xdb6862), (-5.0, 22.0, 0xeb786e), (4.0, 29.0, 0xffdfa0), (1.0, 18.0, 0xfff1b4)] {
+            paint(NSRect(x: base.x + x - 1.4, y: base.y + y - 1.4, width: 2.8, height: 2.8), color: hex, radius: 1.4)
+        }
+        let star = NSBezierPath()
+        for point in 0..<10 {
+            let angle = Double(point) * .pi / 5 + .pi / 2
+            let radius = point.isMultiple(of: 2) ? 5.4 : 2.4
+            let tip = NSPoint(x: base.x + cos(angle) * radius, y: base.y + 42 + sin(angle) * radius)
+            if point == 0 { star.move(to: tip) } else { star.line(to: tip) }
+        }
+        star.close()
+        color(0xffd77c).setFill()
+        star.fill()
+    }
+
+    private func drawFestiveLights(on glass: NSRect) {
+        let x = glass.minX + 8
+        let y = glass.maxY - 5
+        let span = glass.width - 16
+        let sag: CGFloat = 11
+        let cord = NSBezierPath()
+        cord.move(to: NSPoint(x: x, y: y))
+        cord.curve(to: NSPoint(x: x + span, y: y),
+                   controlPoint1: NSPoint(x: x + span / 3, y: y - sag * 4 / 3),
+                   controlPoint2: NSPoint(x: x + span * 2 / 3, y: y - sag * 4 / 3))
+        cord.lineWidth = 1.2
+        color(0x294d43, 0.92).setStroke()
+        cord.stroke()
+        let bulbs: [UInt32] = [0xffda86, 0xf58375, 0xffedba, 0xbce6ab]
+        for index in 0..<9 {
+            let fraction = CGFloat(index + 1) / 10
+            let bulbX = x + span * fraction
+            let bulbY = y - 4 * sag * fraction * (1 - fraction) - 2
+            let tint = bulbs[index % bulbs.count]
+            let glow = NSRect(x: bulbX - 5, y: bulbY - 5, width: 10, height: 10)
+            NSGradient(starting: color(tint, 0.56), ending: color(tint, 0))?
+                .draw(in: NSBezierPath(ovalIn: glow), relativeCenterPosition: .zero)
+            paint(NSRect(x: bulbX - 1.7, y: bulbY - 2.2, width: 3.4, height: 4.4), color: tint, radius: 1.6)
         }
     }
 

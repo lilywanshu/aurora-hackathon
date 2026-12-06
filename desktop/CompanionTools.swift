@@ -114,21 +114,21 @@ final class CompanionTools: NSObject {
     }
 
     private func configureTools() {
-        let buttonSize = CompanionShortcutArt.size
-        let step = buttonSize.height + 3
-        let size = NSSize(width: buttonSize.width, height: step * CGFloat(Tool.allCases.count) - 3)
+        let buttonSize = NSSize(width: 36, height: 36)
+        let step = buttonSize.width + 3
+        let size = NSSize(width: step * CGFloat(Tool.allCases.count) - 3, height: buttonSize.height)
         let root = NSView(frame: NSRect(origin: .zero, size: size))
         for tool in Tool.allCases {
-            let y = CGFloat(Tool.allCases.count - tool.rawValue - 1) * step
+            let x = CGFloat(tool.rawValue) * step
             let button = CompanionShortcutButton(title: "", target: self, action: #selector(toggleTool(_:)))
             button.tag = tool.rawValue
-            button.frame = NSRect(origin: NSPoint(x: 0, y: y), size: buttonSize)
+            button.frame = NSRect(origin: NSPoint(x: x, y: 0), size: buttonSize)
             button.isBordered = false
             button.setButtonType(.momentaryChange)
             button.image = tool.art.image()
             button.alternateImage = tool.art.image(pressed: true)
             button.imagePosition = .imageOnly
-            button.imageScaling = .scaleNone
+            button.imageScaling = .scaleProportionallyDown
             button.toolTip = tool.title
             button.setAccessibilityLabel(tool.title)
             root.addSubview(button)
@@ -174,24 +174,21 @@ final class CompanionTools: NSObject {
         let pet = petWindow.frame
         let safe = screen.visibleFrame.insetBy(dx: 8, dy: 8)
         let toolSize = toolsPanel.frame.size
-        let overlap: CGFloat = 12
-        let roomOnRight = safe.maxX - pet.maxX + overlap >= toolSize.width
-        let left = !roomOnRight && pet.midX > safe.midX
-        let tools = NSRect(x: left ? pet.minX + overlap - toolSize.width : pet.maxX - overlap,
-                           y: pet.midY - toolSize.height / 2, width: toolSize.width, height: toolSize.height)
+        // Keep shortcut hit areas inside the pet window so they never extend across nearby apps.
+        let tools = NSRect(x: pet.maxX - toolSize.width - 10, y: pet.maxY - toolSize.height - 8,
+                           width: toolSize.width, height: toolSize.height)
         func fit(_ frame: NSRect) -> NSRect {
             return NSRect(x: max(safe.minX, min(frame.minX, safe.maxX - frame.width)),
                           y: max(safe.minY, min(frame.minY, safe.maxY - frame.height)),
                           width: frame.width, height: frame.height)
         }
-        let toolFrame = fit(tools)
-        toolsPanel.setFrameOrigin(toolFrame.origin)
+        toolsPanel.setFrameOrigin(tools.origin)
         let size = cardPanel.frame.size
-        let above = safe.maxY - toolFrame.maxY
-        let below = toolFrame.minY - safe.minY
+        let above = safe.maxY - pet.maxY
+        let below = pet.minY - safe.minY
         let showAbove = above >= size.height + 7 || above >= below
-        let x = left ? min(toolFrame.maxX + 32, pet.maxX) - size.width : max(toolFrame.minX - 32, pet.minX)
-        let y = showAbove ? toolFrame.maxY + 7 : toolFrame.minY - size.height - 7
+        let x = tools.maxX - size.width
+        let y = showAbove ? pet.maxY + 7 : pet.minY - size.height - 7
         cardPanel.setFrameOrigin(fit(NSRect(x: x, y: y, width: size.width, height: size.height)).origin)
     }
 
