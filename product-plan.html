@@ -38,6 +38,13 @@
     .product-photo figcaption { margin-top: 1.2mm; color: #5b4e74; font-size: 8.7pt; line-height: 1.45; }
     .product-photo figcaption strong { color: #382955; }
     .gallery-intro { margin-top: 2mm; }
+    .guide-copy { margin-top: 2mm; }
+    .flow-note { margin-top: 3mm; padding: 3mm 4mm; background: #f5effa; border-radius: 2mm; }
+    .case-grid { display: grid; grid-template-columns: 17mm 1fr; gap: 0; margin: 3mm 0 0; border-top: 1px solid #e7dfef; }
+    .case-grid dt, .case-grid dd { margin: 0; padding: 2.1mm 1mm; border-bottom: 1px solid #e7dfef; font-size: 10pt; line-height: 1.5; }
+    .case-grid dt { color: #49386a; font-weight: 700; }
+    .verification { margin: 0; padding-left: 5.5mm; }
+    .verification li + li { margin-top: 1.5mm; }
     .mode-guide { display: grid; grid-template-columns: max-content 1fr; gap: 1mm 3mm; margin: 2.5mm 0 0; font-size: 9.4pt; line-height: 1.5; }
     .mode-guide dt { color: #49386a; font-weight: 700; }
     .mode-guide dd { margin: 0; }
@@ -68,81 +75,156 @@
     <header class="banner"><span class="brand">Aurora</span><span>知乎黑客松 S3 · 湾区共创季 / AI × 陪伴与交互</span></header>
     <div class="hero">
       <p class="caption">产品说明计划书</p>
-      <h1>陪大学生聊聊学习与生活</h1>
-      <p>Aurora 是由大学生团队「知四就是力量」开发的 AI 伙伴，专注大学生心理健康与日常陪伴。刘看山和团云以 PYD 5C 为框架，陪大学生聊学业压力、社交适应和日常心情，也能在 Mac 桌面陪伴学习和休息。</p>
+      <h1>陪大学生从一句话开始</h1>
+      <p>第一次参加社团迎新，几组同学已经聊起来了。你想加入，却怕插不上话。Aurora 让你选刘看山或团云陪你说说担心，再练一句能在现场说出口的话。</p>
     </div>
 
     <section>
-      <h2>从哪里开始体验</h2>
+      <h2>大学生活中那些难开口的时刻</h2>
       <div class="scenario">
-        <p>你可以从小组报告、测验受挫和第一次参加社团活动中选一段校园情景演示，结束后带着故事继续聊。也可以从首页选择「自由聊天」，直接聊你自己的学习和生活。</p>
+        <div>
+          <p>Aurora 由大学生团队「知四就是力量」开发，关注大学生的心理健康与日常陪伴。小组报告卡住、测验失利、刚到陌生社团时，有人想先理清感受，有人想在开口前试一句话。</p>
+          <p class="guide-copy">我们把这些常见时刻做成可选择的校园故事。用户也可以跳过情境，直接把自己的事说给伙伴听。</p>
+        </div>
         <figure class="product-photo">
-          <img src="demo/assets/guide/story-choices.jpg" alt="《成绩出来了》的实际故事画面，用户可选一句话继续和看山聊天" width="1120" height="545">
+          <img src="demo/assets/guide/story-choices.jpg" alt="《成绩出来了》的故事画面，用户选择想说的话" width="1120" height="545">
           <figcaption>《成绩出来了》的故事选择界面</figcaption>
         </figure>
       </div>
     </section>
 
     <section>
-      <h2>评委体验路径</h2>
-      <ol class="steps">
-        <li><span class="step-no">1</span><strong>选故事和伙伴</strong><span>从三个校园场景中挑一个，请刘看山或团云陪你走进故事。</span></li>
-        <li><span class="step-no">2</span><strong>做一个选择</strong><span>选一句想说的话，看伙伴怎样回应。结尾留下草稿、便签或开场白，并回顾 5C。</span></li>
-        <li><span class="step-no">3</span><strong>接着自由聊</strong><span>带着故事继续聊，或从首页直接开聊。想好下一步时，可以把原话记下来。</span></li>
-        <li><span class="step-no">4</span><strong>带到桌面</strong><span>在试衣间换搭配和窗景。右键桌宠可切换学习模式、陪伴模式或聊天模式。</span></li>
-      </ol>
-      <p class="plan"><strong>下一步示例</strong>今晚 · 花 10 分钟列出三个关键词</p>
+      <h2>现有心理支持聊天工具如何切入</h2>
+      <ul class="stack">
+        <li><strong>自助练习。</strong>Wysa 通过 AI 对话帮助用户回顾想法和感受，也提供认知行为、正念和放松练习。用户可以按自己当下的需要选择工具。 <a href="https://www.wysa.com/faq">Wysa 产品说明</a></li>
+        <li><strong>围绕症状评估干预。</strong>He 等在有抑郁症状的年轻人中研究了小 E 聊天机器人，以 PHQ-9 分数变化评估抑郁症状。这个例子说明，当目标是症状变化时，需要针对具体产品和人群验证。 <a href="https://www.jmir.org/2022/11/e40719">He 等（2022）的随机对照研究</a></li>
+      </ul>
     </section>
 
     <section>
-      <h2>从 PYD 5C 到对话</h2>
-      <p>积极青年发展（PYD）的 5C 包括能力（Competence）、信心（Confidence）、联结（Connection）、品格（Character）和关怀（Caring）。每段校园故事让学生通过选择体验这五个方向。自由聊天会根据学生说的事回应。</p>
-      <div class="split">
-        <article><h3>能力 · 找回已有的办法</h3><p>把学生已经说出的做法复述清楚，再邀请学生挑一个够小的动作。</p></article>
-        <article><h3>联结 · 让求助容易开始</h3><p>当学生提到队友的帮助时，可以先确认提纲或一起选一个能用的例子。</p></article>
-      </div>
+      <h2>Aurora 的设计重点</h2>
+      <p>缓解眼前的困扰和发展积极的心理资源是两个值得分别关注的目标。我们以积极青年发展（PYD 5C）为依据，关注学生已经做到的事、身边能联系的人，以及自己愿意尝试的下一步。校园故事把这些方向变成可以练习的选择，桌宠把陪伴带到日常学习。 <a href="https://pubmed.ncbi.nlm.nih.gov/12643820/">Huppert 与 Whittington（2003）</a> · <a href="https://journals.sagepub.com/doi/10.1177/0272431604272461">Lerner 等（2005）</a></p>
+      <p class="flow-note"><a href="https://zengwanshu.com/aurora-s3/#story/track">直接体验社团迎新</a> · <a href="https://zengwanshu.com/aurora-s3/#chat">进入自由聊天</a></p>
     </section>
-    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>1 / 3</span></footer>
+    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>1 / 5</span></footer>
   </article>
 
   <article class="sheet">
     <header class="banner"><span class="brand">Aurora</span><span>知乎黑客松 S3 · 湾区共创季 / AI × 陪伴与交互</span></header>
-    <h1 class="page-title">技术实现与社区应用</h1>
+    <h1 class="page-title">从校园情境到一句开场白</h1>
 
     <section>
-      <h2>模型在对话中做什么</h2>
+      <h2>评委体验路径</h2>
+      <ol class="steps">
+        <li><span class="step-no">1</span><strong>选情境和伙伴</strong><span>打开「第一次参加社团集体活动」，选刘看山或团云。</span></li>
+        <li><span class="step-no">2</span><strong>做几次选择</strong><span>从「我怕过去以后插不上话」开始。选一句想说的话，再想想可以先向谁开口。</span></li>
+        <li><span class="step-no">3</span><strong>带走一句话</strong><span>故事结尾会留下准备好的开场白。可回看 5C，也可以带着刚才的选择进入自由聊天。</span></li>
+      </ol>
+      <p class="plan"><strong>开场白示例</strong>你好，我第一次来。请问现在还能选组吗？</p>
+    </section>
+
+    <section>
+      <h2>五个方向怎样写进一次对话</h2>
+      <p>PYD 5C 包含关怀、信心、能力、联结与品格。下面这几个动作都来自已上线的社团故事。</p>
+      <dl class="case-grid">
+        <dt>关怀</dt><dd>先听学生说自己既想加入、又担心插不上话，为感受留出空间。</dd>
+        <dt>信心</dt><dd>从已做过的事找依据，比如填了报名表、自己到了集合地点。</dd>
+        <dt>能力</dt><dd>在情境中试一句清楚、能说出口的问题，比如询问现在还能不能选组。</dd>
+        <dt>联结</dt><dd>挑一个现实中可以开口的人，比如负责签到的学姐或也在等分组的同学。</dd>
+        <dt>品格</dt><dd>按自己重视的方式参与，选择先听任务，再决定愿意帮忙做什么。</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2>把故事接回自己的校园生活</h2>
+      <div class="scenario">
+        <div>
+          <p>故事使用预先编写的分支，便于重复体验。自由聊天由 AI 生成回复，会根据用户刚说的事选用相关的 5C 方向。用户可以带着原来的情境继续聊，也可以换个话题、暂停或只倾诉。</p>
+          <p class="guide-copy">三个故事的结尾分别留下给组员的消息草稿、处理测验受挫的便签，以及参加社团时的开场白。</p>
+        </div>
+        <figure class="product-photo">
+          <img src="demo/assets/guide/pyd-reflection.jpg" alt="故事结尾显示实际复盘和 PYD 5C 对应内容" width="556" height="356">
+          <figcaption>故事结尾的 5C 回顾界面</figcaption>
+        </figure>
+      </div>
+    </section>
+    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>2 / 5</span></footer>
+  </article>
+
+  <article class="sheet">
+    <header class="banner"><span class="brand">Aurora</span><span>知乎黑客松 S3 · 湾区共创季 / AI × 陪伴与交互</span></header>
+    <h1 class="page-title">功能价值与技术实现</h1>
+
+    <section>
+      <h2>用户可以完成什么</h2>
       <ul class="stack">
-        <li><strong>对话。</strong>故事使用编写好的分支。网页和桌宠的自由聊天按 PYD 5C 回应用户的感受，帮助用户看见已有的资源、选择自己的下一步。聊天服务暂时连不上时，页面保留草稿。</li>
-        <li><strong>日常小问答。</strong>用随机卡片推荐餐食，并结合体感温度与降雨概率给出穿搭建议。</li>
-        <li><strong>网页与桌宠。</strong>网页提供试衣间和互动体验。原生 AppKit 桌宠支持点击、拖动和右键菜单，可以同步服装和窗景。</li>
+        <li><strong>把犹豫具体化。</strong>三段可重复的校园情境覆盖小组报告、测验受挫、首次参加社团。每段都有明确的开场、可以选择的话和能带走的小产出。</li>
+        <li><strong>带着自己的选择回来。</strong>故事结束可接入自由聊天。登录知乎后，网页会话自动保存。连接同一账号的 Mac 桌宠独立开启会话。两边的会话都可以从网页历史打开或改名，初始标题取自首条消息。</li>
+        <li><strong>把陪伴带进日常。</strong>Mac 桌宠在学习时可以跟随按键，在陪伴时提供餐食、天气穿搭和休息提醒。校园故事与网页聊天可以直接在浏览器里体验。</li>
       </ul>
     </section>
 
     <section>
-      <h2>和知乎社区怎么连接</h2>
-      <p>「你选的下一步」卡片用预设主题查找相关知乎问答。自由聊天也可为一条消息开启「搜知乎」。两处最多显示三条问答的标题、作者、摘要和原文链接。</p>
+      <h2>对话和知乎功能如何实现</h2>
+      <p>校园故事由预写分支驱动。自由聊天使用服务端的 PYD 5C 回复规则，要求根据对话实际提到的细节回应，尊重用户的选择。网页和桌宠共享聊天服务，保存的会话由参赛版服务端按知乎账号管理。</p>
+      <p class="guide-copy">「你选的下一步」用预设主题寻找知乎公开问答。自由聊天也可以为当前一条消息主动开启「搜知乎」。相关结果展示标题、作者、摘要与原文入口，方便用户自己查看。</p>
     </section>
 
     <section>
-      <h2>数据与隐私</h2>
-      <p>校园故事为虚构情境。使用外部 AI 服务时，自由聊天的消息、近期对话和用户选择带入的故事背景会发送给该服务，用来生成回复。刷新网页会清除页面中的会话和问卷作答。开启「搜知乎」后，仅本条消息发给知乎检索。</p>
+      <h2>一次自由聊天实测</h2>
+      <ul class="stack">
+        <li><strong>测试输入。</strong>「第一次参加社团迎新，大家已经聊起来了。我站在旁边，有点怕插不上话。我现在只想先说说。」</li>
+        <li><strong>看山回复。</strong>「嗯，我听着。站在一圈已经聊起来的人旁边，那种想靠近又怕开口的感觉，确实挺不好受的。你在这儿慢慢说就好。」</li>
+      </ul>
+      <p class="guide-copy">这轮回复承接了用户明确表达的感受，并让对方自己决定接下来还想说多少。</p>
     </section>
 
     <section>
-      <h2>本地验收</h2>
-      <p>本地验收覆盖校园故事、自由聊天、互动和 Mac 桌宠。问卷页提供 PYD-VSF 和生活满意度量表（SWLS）的作答与计分，以及 DASS-21 的原题预览与专业计分资料。作答仅保留在当前页面。心理效果需要另行评估。</p>
+      <h2>可以复现的验收</h2>
+      <ol class="verification">
+        <li>走完社团迎新，查看开场白与 5C 回顾，再点「带着这段故事继续聊」。</li>
+        <li>用知乎登录发送一条消息，刷新后在聊天历史打开它，并改名。</li>
+        <li>在 Mac 桌宠气泡菜单连接同一个账号，发一句话，再到网页查找带「桌宠」标记的新会话。</li>
+      </ol>
+      <p class="flow-note">这些步骤验证的是功能能否走通。后续可通过自愿参加的用户研究，考察用户能否说清一个下一步、感到被听见，以及模型回应在不同情境下是否合适。</p>
+    </section>
+    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>3 / 5</span></footer>
+  </article>
+
+  <article class="sheet">
+    <header class="banner"><span class="brand">Aurora</span><span>知乎黑客松 S3 · 湾区共创季 / AI × 陪伴与交互</span></header>
+    <h1 class="page-title">使用边界与伦理声明</h1>
+
+    <section>
+      <h2>日常陪伴、真实选择与求助</h2>
+      <p>Aurora 的服务范围是大学生的日常陪伴、校园情境练习与自我回顾。用户可以只倾诉、暂停或自行决定要不要行动。AI 回复可能有误，心理评估、诊断及治疗请由专业人员提供。</p>
+      <p class="guide-copy">模型的回复规则要求，遇到眼前的安全风险时先提示求助。若你或他人正面临紧急危险，请直接联系当地紧急服务和身边可信任的人。</p>
     </section>
 
     <section>
-      <h2>资料来源</h2>
-      <p>Aurora 采用 PYD 5C 对话框架。刘看山形象来自知乎赛事素材，穿搭天气来自 Open-Meteo。使用 Codex 辅助实现与本地验证。</p>
+      <h2>研究依据和目前的证据</h2>
+      <p>PYD 5C 为故事和对话提供设计依据。当前已做的是参赛原型的功能验收，心理健康效果与长期影响仍需对 Aurora 本身进行独立研究。问卷页提供 PYD-VSF、生活满意度量表（SWLS）及 DASS-21 的题表和相应计分资料，供自我回顾或查阅。需要专业解读时，请咨询合资格人员。</p>
+    </section>
+
+    <section>
+      <h2>对话、搜索与保存</h2>
+      <ul class="stack">
+        <li><strong>生成回复。</strong>当前消息、近期对话和用户选择带入的故事背景会发送给外部 AI 服务。请避免输入学号、联系方式、病历或他人的可识别信息。</li>
+        <li><strong>主动检索。</strong>为当前消息开启「搜知乎」后，本条内容也会发给知乎检索。下一步卡片的关联检索使用预设主题。</li>
+        <li><strong>保存记录。</strong>登录后的网页聊天，以及桌宠连接同一知乎账号后的新聊天，都会归入账号历史。未登录网页的对话和问卷作答只保留在当前页面，未连接账号的桌宠聊天只保留在本次运行中。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>资料与素材</h2>
       <ul class="sources">
-        <li>理论来源 <a href="https://journals.sagepub.com/doi/abs/10.1177/0272431604272461">Lerner et al. (2005)，4-H Study of Positive Youth Development</a></li>
-        <li>量表来源 <a href="https://zxws.cbpt.cnki.net/portal/journal/portal/client/paper/4c276886d3ad184cff59626f394661ac">黄柳玥等（2022），《中国心理卫生杂志》36(5)，445–450</a></li>
+        <li><a href="https://journals.sagepub.com/doi/10.1177/0272431604272461">Lerner 等（2005），积极青年发展 5C 研究</a> · <a href="https://www.who.int/publications-detail-redirect/9789240084759">WHO，健康领域生成式 AI 伦理与治理指引</a></li>
+        <li><a href="https://zxws.cbpt.cnki.net/portal/journal/portal/client/paper/4c276886d3ad184cff59626f394661ac">黄柳玥等（2022），《中国心理卫生杂志》36(5)，445–450</a></li>
         <li><a href="https://eddiener.com/satisfaction-with-life-scale-swls/">SWLS 官方量表与译本</a> · <a href="https://www.psy.unsw.edu.au/dass/">UNSW 的 DASS 量表资料</a></li>
+        <li>刘看山形象来自知乎赛事素材，团云为原创伙伴，穿搭天气来自 Open-Meteo。使用 Codex 辅助实现与本地验证。</li>
       </ul>
     </section>
-    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>2 / 3</span></footer>
+    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>4 / 5</span></footer>
   </article>
 
   <article class="sheet">
@@ -199,7 +281,7 @@
         <img src="demo/assets/guide/desktop-easter-eggs.png" alt="刘看山鼓脸抗议、团云眼冒星星的剪影" width="1032" height="378">
       </figure>
     </div>
-    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>3 / 3</span></footer>
+    <footer class="foot"><span>Aurora · 产品说明计划书</span><span>5 / 5</span></footer>
   </article>
 </body>
 </html>
