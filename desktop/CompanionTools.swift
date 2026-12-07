@@ -173,23 +173,33 @@ final class CompanionTools: NSObject {
         guard let petWindow, let screen = petWindow.screen ?? NSScreen.main else { return }
         let pet = petWindow.frame
         let safe = screen.visibleFrame.insetBy(dx: 8, dy: 8)
-        let toolSize = toolsPanel.frame.size
-        // Keep shortcut hit areas inside the pet window so they never extend across nearby apps.
-        let tools = NSRect(x: pet.maxX - toolSize.width - 10, y: pet.maxY - toolSize.height - 8,
-                           width: toolSize.width, height: toolSize.height)
-        func fit(_ frame: NSRect) -> NSRect {
-            return NSRect(x: max(safe.minX, min(frame.minX, safe.maxX - frame.width)),
-                          y: max(safe.minY, min(frame.minY, safe.maxY - frame.height)),
-                          width: frame.width, height: frame.height)
-        }
+        let tools = Self.panelFrame(size: toolsPanel.frame.size, around: pet, within: safe)
         toolsPanel.setFrameOrigin(tools.origin)
-        let size = cardPanel.frame.size
-        let above = safe.maxY - pet.maxY
-        let below = pet.minY - safe.minY
-        let showAbove = above >= size.height + 7 || above >= below
-        let x = tools.maxX - size.width
-        let y = showAbove ? pet.maxY + 7 : pet.minY - size.height - 7
-        cardPanel.setFrameOrigin(fit(NSRect(x: x, y: y, width: size.width, height: size.height)).origin)
+        let card = Self.panelFrame(size: cardPanel.frame.size, around: pet.union(tools), within: safe)
+        cardPanel.setFrameOrigin(card.origin)
+    }
+
+    static func panelFrame(size: NSSize, around anchor: NSRect, within safe: NSRect) -> NSRect {
+        let gap: CGFloat = 8
+        let alignedX = anchor.maxX - size.width
+        let alignedY = anchor.maxY - size.height
+        func frame(_ x: CGFloat, _ y: CGFloat) -> NSRect {
+            NSRect(x: max(safe.minX, min(x, safe.maxX - size.width)),
+                   y: max(safe.minY, min(y, safe.maxY - size.height)),
+                   width: size.width, height: size.height)
+        }
+        let candidates = [
+            frame(alignedX, anchor.maxY + gap),
+            frame(alignedX, anchor.minY - size.height - gap),
+            frame(anchor.minX - size.width - gap, alignedY),
+            frame(anchor.maxX + gap, alignedY),
+        ]
+        if let clear = candidates.first(where: { !$0.intersects(anchor) }) { return clear }
+        func overlap(_ candidate: NSRect) -> CGFloat {
+            let shared = candidate.intersection(anchor)
+            return shared.width * shared.height
+        }
+        return candidates.min(by: { overlap($0) < overlap($1) }) ?? candidates[0]
     }
 
     func reminderMenu() -> NSMenuItem {
