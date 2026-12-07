@@ -454,7 +454,8 @@
         </fieldset>
         <div class="wardrobe-actions">
           <button type="button" class="quiet wardrobe-reset" id="wardrobe-reset" disabled>恢复默认</button>
-          <button type="button" class="wardrobe-sync" id="wardrobe-sync" hidden>同步搭配和窗景</button>
+          <button type="button" class="wardrobe-sync" id="wardrobe-sync" hidden>同步到桌宠</button>
+          <span class="wardrobe-sync-status" id="wardrobe-sync-help" hidden>同步伙伴、衣服和窗景。请先<a href="#desktop">下载并打开最新版 Mac 桌宠</a>。</span>
           <span class="wardrobe-sync-status" id="wardrobe-sync-status" role="status"></span>
         </div>
       </form>
@@ -656,7 +657,7 @@
         <h2 id="desktop-title">把伙伴带到桌面</h2>
         <p>在桌宠身上右键，可切换学习、陪伴和聊天模式，也可以换成看山或团云。</p>
         <button type="button" id="launch-desktop" class="launch-button" hidden>打开 Mac 桌宠 <span aria-hidden="true">↗</span></button>
-        <a class="primary guide-action" id="download-desktop" href="downloads/aurora-buddy-macos.zip" hidden>下载 Mac 桌宠试用版 <span aria-hidden="true">↓</span></a>
+        <a class="primary guide-action" id="download-desktop" href="downloads/aurora-buddy-macos.zip?v=2" hidden>下载 Mac 桌宠试用版 <span aria-hidden="true">↓</span></a>
         <div id="desktop-download-help" class="desktop-feedback" hidden>
           <p>支持 macOS 13 或更新版本，适用于 Apple 芯片及 Intel Mac。下载后解压，再双击 Aurora Buddy。</p>
           <p>试用版暂未经过 Apple 公证。如果首次打开时出现「Apple 无法验证」提示，确认是从本页下载后，先点「完成」（Done），再到「系统设置 → 隐私与安全性」下方找到 Aurora Buddy，点击「仍要打开」（Open Anyway）并确认。<a href="https://support.apple.com/en-us/102445" target="_blank" rel="noopener">Apple 打开说明</a></p>

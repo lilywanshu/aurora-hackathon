@@ -486,6 +486,14 @@ final class DesktopBuddy: NSObject, NSApplicationDelegate {
         return true
     }
 
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            guard let look = DesktopLookPatch.fromWardrobeURL(url) else { continue }
+            wardrobe.change(look)
+            panel?.orderFrontRegardless()
+        }
+    }
+
     func applicationDidChangeScreenParameters(_ notification: Notification) {
         followPet()
     }

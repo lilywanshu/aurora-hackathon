@@ -62,11 +62,28 @@ struct DesktopLook: Codable, Equatable {
 }
 
 struct DesktopLookPatch: Codable, Equatable {
+    private static let wardrobeOutfits: Set<String> = [
+        "classic", "hoodie", "scarf", "pajamas", "raincoat", "christmas", "halloween", "new-year", "mid-autumn"
+    ]
+
     var companion: DesktopLook.Companion?
     var outfit: String?
     var room: Bool?
     var windowScene: WindowScene?
     var weatherPlace: String?
+
+    static func fromWardrobeURL(_ url: URL) -> Self? {
+        guard let address = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              address.scheme == "aurora-buddy", address.host == "wardrobe", address.path.isEmpty,
+              address.user == nil, address.password == nil, address.port == nil, address.fragment == nil,
+              let items = address.queryItems, items.count == 3,
+              let companionID = items.first(where: { $0.name == "companion" })?.value,
+              let companion = DesktopLook.Companion(rawValue: companionID),
+              let outfit = items.first(where: { $0.name == "outfit" })?.value, wardrobeOutfits.contains(outfit),
+              let sceneID = items.first(where: { $0.name == "windowScene" })?.value,
+              let windowScene = WindowScene(rawValue: sceneID) else { return nil }
+        return Self(companion: companion, outfit: outfit, room: true, windowScene: windowScene)
+    }
 
     mutating func merge(_ change: Self) {
         companion = change.companion ?? companion

@@ -82,17 +82,23 @@ export function mountWardrobe(status) {
   const captionLook = document.getElementById('wardrobe-current-look');
   const reset = document.getElementById('wardrobe-reset');
   const sync = document.getElementById('wardrobe-sync');
+  const syncHelp = document.getElementById('wardrobe-sync-help');
   const syncStatus = document.getElementById('wardrobe-sync-status');
   const windowPreview = document.getElementById('wardrobe-window-preview');
   const windowPortrait = document.getElementById('wardrobe-window-portrait');
   const windowStatus = document.getElementById('wardrobe-window-status');
   const choices = [];
   let saved = null;
+  let localSync = false;
   let forecast = null;
   let loadingWeather = false;
   let nextForecastAt = 0;
   const syncKeys = ['companion', 'outfit', 'windowScene'];
-  void status.then(({ localPet }) => { sync.hidden = !localPet; });
+  void status.then(({ localPet, desktopDownload }) => {
+    localSync = localPet;
+    sync.hidden = !localPet && !desktopDownload;
+    syncHelp.hidden = localPet || !desktopDownload;
+  });
 
   for (const [name, group, options] of [
     ['companion', 'wardrobe-companions', companions],
@@ -229,14 +235,19 @@ export function mountWardrobe(status) {
     remember();
   });
   sync.addEventListener('click', async () => {
+    const look = Object.fromEntries(syncKeys.map((key) => [key, selection[key]]));
+    if (!localSync) {
+      setCopy(syncStatus, '如浏览器提示，请选择打开 Aurora Buddy。');
+      window.location.href = `aurora-buddy://wardrobe?${new URLSearchParams(look)}`;
+      return;
+    }
     sync.disabled = true;
     setCopy(syncStatus, '正在同步…');
     try {
       const response = await fetch('./api/appearance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ companion: selection.companion, outfit: selection.outfit,
-          windowScene: selection.windowScene, room: true }),
+        body: JSON.stringify({ ...look, room: true }),
         signal: AbortSignal.timeout(5000),
       });
       if (response.status === 403) {
