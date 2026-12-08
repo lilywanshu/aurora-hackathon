@@ -57,3 +57,20 @@ AURORA_MODEL=qwen3-4b-instruct-2507 node demo/server.mjs
 在构建时设置 `AURORA_DESKTOP_HOSTED_PREVIEW=1` 可启用参赛站模式。`AURORA_DESKTOP_ARCH` 默认使用本机架构，可分别设为 `arm64` 和 `x86_64` 构建，再合并为通用二进制。服务端通过 `AURORA_DESKTOP_DOWNLOAD` 指定已打包的 ZIP 文件。
 
 生成的 `desktop/build/Aurora Buddy.app` 可直接打开。本地 Demo 运行后，桌宠页也会显示「打开 Mac 桌宠」。拖动伙伴可以改位置，右键可以在学习模式、陪伴模式和聊天模式之间切换，或选择「打开网页版」。桌面聊天在伙伴嘴边显示输入条，收到回复才弹出气泡。发送时伙伴会拿出电脑。气泡菜单中的「连接知乎账号」会打开参赛站，输入桌宠显示的连接码后，新聊天会自动保存。网页和桌宠各自开启会话，并在网页的同一份列表里展示，桌宠会话带有「桌宠」标记。系统用首条消息生成标题，用户可在网页改名。桌宠的连接凭据保存在 macOS 钥匙串，有效期为 30 天，可在气泡菜单中断开。未连接时，气泡仍可通过本地 Demo 聊天。实现参考了 [DesktopPetMac](https://github.com/iappyx/DesktopPetMac) 和 [DeskPet](https://github.com/ikentrock/deskpet) 的透明悬浮窗思路。看山图像来自 [知乎 S3 官方素材包](https://zhstatic.zhihu.com/skill/application/beb7-261112/kanshan_material.zip)。
+
+## Windows 桌宠
+
+在 Windows 10 / 11 上用 Node.js 22+ 启动 Demo 服务：
+
+```powershell
+node demo/server.mjs
+```
+
+保持服务运行，双击 `desktop/windows/launch.cmd`。它通过 Windows PowerShell
+和 WPF 打开桌宠，无需 npm。启动脚本的执行策略参数只对这次 PowerShell 进程生效。
+
+默认在主屏幕右下角出现刘看山。左键拖动，右键可以切换到团云、喂食、玩耍、
+打盹、叫醒、打开网页、展开聊天或退出。宠物动作和网页共用本地 Demo 的状态。
+聊天沿用上文的模型配置。未启动 Demo 时仍可显示和拖动角色。
+
+当前是本地启动版。团云使用静态姿势，Windows 端暂未移植 Mac 的学习模式和换装。
